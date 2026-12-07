@@ -8,7 +8,7 @@ const CHAT_HISTORY_STORAGE_KEY = "portfolio-chat-history";
 const createWelcomeMessage = (): ChatMessage => ({
   id: "welcome",
   role: "model",
-  text: "안녕하세요! AI Engineer 김성현의 포트폴리오 어시스턴트입니다. 궁금한 게 있다면 편하게 물어보세요.",
+  text: "안녕하세요! AI Engineer 김성현의 포트폴리오 어시스턴트입니다.\n궁금한 게 있다면 편하게 물어보세요.",
   timestamp: new Date(),
 });
 
@@ -38,7 +38,7 @@ function renderInlineFormatting(text: string): React.ReactNode[] {
       nodes.push(
         <code
           key={`c-${keyIdx++}`}
-          className="px-1.5 py-0.5 mx-0.5 rounded-md bg-primary-emerald/12 text-primary-emerald text-[0.88em] font-mono"
+          className="px-1.5 py-0.5 mx-0.5 rounded-md bg-primary-emerald/12 text-primary-emerald text-[0.88em] font-mono break-all"
         >
           {inner}
         </code>
@@ -165,7 +165,7 @@ function FormattedTextBlock({ body }: { body: string }) {
         {bulletItems.map((item, idx) => (
           <li key={idx} className="flex items-start gap-2.5">
             <span className="w-1.5 h-1.5 rounded-full bg-primary-emerald/80 shrink-0 mt-[10px]" />
-            <span className="flex-1 min-w-0">{renderInlineFormatting(item)}</span>
+            <span className="flex-1 min-w-0 break-keep [overflow-wrap:anywhere]">{renderInlineFormatting(item)}</span>
           </li>
         ))}
       </ul>
@@ -233,7 +233,7 @@ function FormattedTextBlock({ body }: { body: string }) {
             <span className="w-5 h-5 rounded-md bg-primary-emerald/15 text-primary-emerald text-xs font-medium flex items-center justify-center shrink-0 mt-0.5">
               {num}
             </span>
-            <span className="flex-1 min-w-0 leading-[1.7]">{renderInlineFormatting(title)}</span>
+            <span className="flex-1 min-w-0 leading-[1.7] break-keep [overflow-wrap:anywhere]">{renderInlineFormatting(title)}</span>
           </div>
         );
       }
@@ -251,7 +251,7 @@ function FormattedTextBlock({ body }: { body: string }) {
     // 4) 일반 문단
     flushBullets();
     elements.push(
-      <p key={`p-${keyIdx++}`} className="leading-[1.75]">
+      <p key={`p-${keyIdx++}`} className="leading-[1.75] break-keep [overflow-wrap:anywhere]">
         {renderInlineFormatting(line)}
       </p>
     );
@@ -645,7 +645,7 @@ export function ChatPanel({
               </div>
 
               <div className={isModel ? "min-w-0 flex-1" : "min-w-0 flex flex-col items-end"}>
-                <div className={`rounded-2xl ${isModel ? "px-4 py-3.5 text-[14.5px] sm:text-[15px] leading-[1.75] tracking-[0.005em] bg-surface-base [:is(.light)_&]:bg-[#F9FAFB] border border-white/5 [:is(.light)_&]:border-[#E5E7EB] text-on-surface/90 [:is(.light)_&]:text-[#374151] font-normal" : "w-fit max-w-full rounded-tr-sm px-3.5 py-2.5 text-[14px] leading-[1.6] bg-[#111827] text-white font-sans font-normal whitespace-pre-wrap break-words shadow-xs"}`}>
+                <div className={`rounded-2xl ${isModel ? "px-4 py-3.5 text-[14.5px] sm:text-[15px] leading-[1.75] tracking-[0.005em] bg-surface-base [:is(.light)_&]:bg-[#F9FAFB] border border-white/5 [:is(.light)_&]:border-[#E5E7EB] text-on-surface/90 [:is(.light)_&]:text-[#374151] font-normal overflow-hidden break-words [overflow-wrap:anywhere]" : "w-fit max-w-full rounded-tr-sm px-3.5 py-2.5 text-[14px] leading-[1.6] bg-[#111827] text-white font-sans font-normal whitespace-pre-wrap break-words shadow-xs"}`}>
                   {isModel ? <RichMessageContent text={msg.text} /> : msg.text}
                 </div>
                 {isModel && (msg.navLabel || (msg.sources && msg.sources.length > 0)) && (

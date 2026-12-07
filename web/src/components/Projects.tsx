@@ -281,10 +281,10 @@ export function Projects({
                               href={selectedProject.githubUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1.5 text-xs font-mono text-primary-emerald [:is(.light)_&]:text-indigo-600 hover:underline underline-offset-4 transition-colors"
+                              className="inline-flex items-center gap-1.5 max-w-full text-xs font-mono text-primary-emerald [:is(.light)_&]:text-indigo-600 hover:underline underline-offset-4 transition-colors"
                             >
                               <Github className="w-3.5 h-3.5 shrink-0" />
-                              <span>{selectedProject.githubUrl}</span>
+                              <span className="break-all">{selectedProject.githubUrl}</span>
                               <ExternalLink className="w-3 h-3 opacity-70 shrink-0" />
                             </a>
                           </div>
