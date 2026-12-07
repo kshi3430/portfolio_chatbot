@@ -4,9 +4,10 @@
 
 - **프로젝트명**: CapTeam
 - **요약**: AI 기반 팀 자동 생성 및 캡스톤 전체 관리 서비스
-- **기간**: 2026-03-15 ~ 진행 중
+- **기간**: 2026 1학기 캡스톤 프로젝트
 - **담당 역할**: AI 개발, AI Backend 개발, LangGraph 워크플로 설계, 팀 매칭 알고리즘 설계
 - **사용 기술**: Python, LangChain, LangGraph, FastAPI, Pydantic
+- **GitHub**: https://github.com/CapTeam-gao
 - **참고 링크**: https://east-flyingfish-9ab.notion.site/AI-engineer-9266299fe9ba821d99b001fff221f43b
 
 ### 개발 동기

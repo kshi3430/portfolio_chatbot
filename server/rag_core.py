@@ -57,6 +57,7 @@ try:
         STYLE_INSTRUCTIONS,
         QA_PROMPT_TEMPLATE,
         BASELINE_SYSTEM_PROMPT,
+        PORTFOLIO_BASE_SUMMARY,
     )
 except ImportError:
     from prompts import (
@@ -74,6 +75,7 @@ except ImportError:
         STYLE_INSTRUCTIONS,
         QA_PROMPT_TEMPLATE,
         BASELINE_SYSTEM_PROMPT,
+        PORTFOLIO_BASE_SUMMARY,
     )
 
 
@@ -352,7 +354,7 @@ class RAGEngine:
         query_embedding_model: str = DEFAULT_QUERY_EMBEDDING_MODEL,
         base_url: str = DEFAULT_UPSTAGE_BASE_URL,
         persist_directory: str = "./chroma_db",
-        top_k: int = 5,
+        top_k: int = 9,
         chunk_size: int = 1000,
         chunk_overlap: int = 0,
         docs_dir: Optional[str] = None,
@@ -1236,6 +1238,19 @@ class RAGEngine:
         명백한 포트폴리오/기술 고유명사가 포함된 질문이 personal_tmi 또는 out_of_scope로 오분류되는 경우만 차단합니다.
         """
         q_lower = question.strip().lower()
+        if re.search(
+            r"(섹스|야동|느감마|너검마|느금마|니애미|니엄마|좆|씨발|시발|병신|개새끼|엄마\s*몇\s*명)",
+            q_lower,
+        ):
+            return {
+                "intent": "out_of_scope",
+                "confidence": 1.0,
+                "target_project": "none",
+                "response_style": "normal",
+                "ui_target": "none",
+                "search_keywords": "",
+            }
+
         has_strict_portfolio_noun = any(noun in q_lower for noun in PORTFOLIO_STRICT_NOUNS)
 
         intent: IntentType = (
@@ -1783,15 +1798,19 @@ JSON 스키마:
         return context, sources
 
     def _node_hybrid_retrieve(self, state: PortfolioGraphState) -> Dict[str, Any]:
+        intent = state["intent"]
+        effective_k = 5 if intent == "personal_tmi" else max(self.top_k, 8)
         docs = self.hybrid_search(
             query=state["retrieval_query"],
-            intent=state["intent"],
+            intent=intent,
             target_project=state["target_project"],
-            top_k=self.top_k,
+            top_k=effective_k,
             question=state["question"],
             ui_target=state.get("ui_target", "none"),
         )
         context, sources = self._format_context_and_sources(docs)
+        if intent != "personal_tmi":
+            context = f"{PORTFOLIO_BASE_SUMMARY}\n\n{context}" if context else PORTFOLIO_BASE_SUMMARY
         return {
             "documents": docs,
             "context": context,
@@ -2197,15 +2216,18 @@ JSON 스키마:
             temperature = 0.3
             max_tokens = 300
         else:
+            effective_k = 5 if intent == "personal_tmi" else max(self.top_k, 8)
             docs = self.hybrid_search(
                 query=classified["retrieval_query"],
                 intent=intent,
                 target_project=target_project,
-                top_k=self.top_k,
+                top_k=effective_k,
                 question=question,
                 ui_target=ui_target,
             )
             context, sources = self._format_context_and_sources(docs)
+            if intent != "personal_tmi":
+                context = f"{PORTFOLIO_BASE_SUMMARY}\n\n{context}" if context else PORTFOLIO_BASE_SUMMARY
             navigation = self._resolve_navigation(intent, target_project, docs, question, ui_target=ui_target)
             if navigation is not None:
                 yield {"type": "navigate", "navigation": navigation}

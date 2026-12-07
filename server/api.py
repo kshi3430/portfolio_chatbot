@@ -78,7 +78,7 @@ def _build_engine_sync():
         typesafe_api_key=os.getenv("TYPESAFE_API_KEY", ""),
         typesafe_model=os.getenv("TYPESAFE_DEFAULT_MODEL", "jev-latest"),
         rebuild=False,
-        top_k=5,
+        top_k=9,
         chunk_size=1000,
         chunk_overlap=0,
         persist_directory=str(ROOT_DIR / "chroma_db"),

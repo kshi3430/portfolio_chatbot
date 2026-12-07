@@ -6,7 +6,7 @@ import { Experience } from "./components/Experience";
 import { Skills } from "./components/Skills";
 import { ChatPanel } from "./components/ChatPanel";
 import { PortfolioNavigation } from "./types";
-import { Bot, Terminal, X } from "lucide-react";
+import { Bot, X } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 
 export default function App() {
@@ -91,7 +91,6 @@ export default function App() {
               © 2026 Kim Seonghyeon. All rights reserved.
             </div>
             <div className="flex items-center gap-1">
-              <Terminal className="w-3.5 h-3.5 text-primary-emerald [:is(.light)_&]:text-violet-600" />
               <span>AI_ENGINEER_PORTFOLIO</span>
             </div>
             </div>

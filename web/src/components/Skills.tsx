@@ -1,10 +1,8 @@
 import React from "react";
 import { PortfolioNavigation, SkillGroup } from "../types";
-import { Cpu, Layers, Wrench } from "lucide-react";
 import { motion } from "motion/react";
 
 type TechStackGroup = SkillGroup & {
-  icon: typeof Layers;
   subtitle: string;
   accent?: boolean;
 };
@@ -14,14 +12,12 @@ const SKILL_GROUPS: TechStackGroup[] = [
     category: "Primary Stack",
     subtitle: "AI 워크플로 설계와 RAG 시스템 구현에 주력으로 사용하는 기술",
     skills: ["Python", "LangChain", "RAG", "LangGraph", "LangSmith"],
-    icon: Layers,
     accent: true,
   },
   {
     category: "Also Used",
     subtitle: "모델 학습, 백엔드 API 및 데이터·배포 인프라 구성에 활용한 기술",
     skills: ["PyTorch", "FastAPI", "Docker", "PostgreSQL"],
-    icon: Wrench,
   },
 ];
 
@@ -46,8 +42,7 @@ export function Skills({
       <div className="grid grid-cols-1 @3xl:grid-cols-12 gap-8 @3xl:gap-14 items-start">
         {/* Sticky Section Header */}
         <div className="@3xl:col-span-4 @3xl:sticky @3xl:top-28">
-          <div className="flex items-center gap-1.5 font-mono text-xs text-primary-emerald [:is(.light)_&]:text-indigo-600 tracking-widest uppercase mb-2">
-            <Cpu className="w-3.5 h-3.5" />
+          <div className="font-mono text-xs text-primary-emerald [:is(.light)_&]:text-indigo-600 tracking-widest uppercase mb-2">
             TECH STACK
           </div>
           <h3 className="font-display text-3xl font-bold tracking-tight text-on-surface">
@@ -61,7 +56,6 @@ export function Skills({
         {/* 1-Column Vertical Stack */}
         <div className="@3xl:col-span-8 grid grid-cols-1 gap-7">
           {SKILL_GROUPS.map((group, groupIdx) => {
-            const Icon = group.icon;
             const isHighlighted = highlightedStack === group.category;
             return (
               <motion.div
@@ -76,25 +70,12 @@ export function Skills({
                 }`}
               >
                 <div>
-                  <div className="flex items-center gap-3 mb-3">
-                    <div
-                      className={`w-10 h-10 rounded-xl bg-primary-emerald/10 border border-primary-emerald/25 flex items-center justify-center text-primary-emerald shrink-0 ${
-                        group.accent
-                          ? "[:is(.light)_&]:bg-indigo-50 [:is(.light)_&]:border-indigo-200 [:is(.light)_&]:text-indigo-600"
-                          : "[:is(.light)_&]:bg-[#F9FAFB] [:is(.light)_&]:border-[#E5E7EB] [:is(.light)_&]:text-[#111827]"
-                      }`}
-                    >
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h4 className="font-display text-lg font-bold tracking-tight text-on-surface">
-                        {group.category}
-                      </h4>
-                      <p className="text-xs text-on-surface-variant [:is(.light)_&]:text-[#71717A] mt-0.5 leading-relaxed">
-                        {group.subtitle}
-                      </p>
-                    </div>
-                  </div>
+                  <h4 className="font-display text-lg font-bold tracking-tight text-on-surface">
+                    {group.category}
+                  </h4>
+                  <p className="text-xs text-on-surface-variant [:is(.light)_&]:text-[#71717A] mt-1 leading-relaxed">
+                    {group.subtitle}
+                  </p>
                 </div>
 
                 <div className="flex flex-wrap gap-2.5 pt-2">

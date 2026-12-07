@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { PortfolioNavigation, Project } from "../types";
-import { ExternalLink, Github, Layers, MoveRight, X, Sparkles, BrainCircuit, Users, CheckCircle2 } from "lucide-react";
+import { ExternalLink, Github, MoveRight, X } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 
 const PROJECTS_DATA: Project[] = [
@@ -9,7 +9,7 @@ const PROJECTS_DATA: Project[] = [
     id: "capteam",
     title: "CapTeam",
     description: "학생 역량을 분석하고 검증 가능한 팀 구성을 만드는 AI 기반 캡스톤 관리 서비스",
-    period: "2026.03.15 — 진행 중",
+    period: "2026 1학기 캡스톤 프로젝트",
     role: "AI · AI Backend",
     team: ["김성현 — AI, AI Backend", "박진욱 — Backend, 배포", "허재원 — Frontend", "양원우 — Backend", "유채민 — AI"],
     motivation: "캡스톤 프로젝트에서 학생들은 팀원을 찾기 어렵고, 선생님은 팀 구성과 진행 상황 관리에 많은 시간을 들이는 문제를 해결하기 위해, AI 기반 자동 팀 생성과 캡스톤 진행 관리 기능을 한곳에서 제공하는 CapTeam을 기획했습니다.",
@@ -28,6 +28,7 @@ const PROJECTS_DATA: Project[] = [
     tags: ["Python", "LangChain", "LangGraph", "FastAPI", "Pydantic"],
     highlight: "2.87× faster",
     gridSpan: "large",
+    githubUrl: "https://github.com/CapTeam-gao",
   },
   {
     id: "jichini",
@@ -89,10 +90,10 @@ const PROJECTS_DATA: Project[] = [
     tags: ["Python", "LangChain", "LangGraph", "TypeSafe Jev", "PostgreSQL", "pgvector", "FastAPI"],
     highlight: "Top-1 96.2% · p95 44.4% ↓",
     gridSpan: "medium",
+    githubUrl: "https://github.com/JICHINI",
   },
 ];
 
-const PROJECT_ICONS = { capteam: Users, jichini: BrainCircuit };
 
 export function Projects({
   navigation,
@@ -184,19 +185,17 @@ export function Projects({
     <section id="projects" className="py-24 md:py-36 border-t border-white/5 relative scroll-mt-24">
       <div>
         <div className="mb-14 md:mb-16">
-          <div className="flex items-center gap-1.5 font-mono text-xs text-primary-emerald [:is(.light)_&]:text-violet-600 tracking-widest uppercase mb-2"><Layers className="w-3.5 h-3.5" /> FEATURED PROJECTS</div>
+          <div className="font-mono text-xs text-primary-emerald [:is(.light)_&]:text-violet-600 tracking-widest uppercase mb-2">FEATURED PROJECTS</div>
           <h3 className="font-display text-3xl font-bold tracking-tight text-on-surface">Project</h3>
         </div>
 
         <div className="grid grid-cols-1 gap-9 md:gap-12">
           {PROJECTS_DATA.map((project, idx) => {
-            const Icon = PROJECT_ICONS[project.id as keyof typeof PROJECT_ICONS];
             const isCapTeam = project.id === "capteam";
             const lightAccent = isCapTeam
               ? {
                   glowBg: "[:is(.light)_&]:from-indigo-500/0 [:is(.light)_&]:via-indigo-500/0 [:is(.light)_&]:to-indigo-500/[0.04]",
                   orb: "[:is(.light)_&]:hidden",
-                  iconBox: "[:is(.light)_&]:bg-indigo-50 [:is(.light)_&]:border-indigo-200 [:is(.light)_&]:text-indigo-600 [:is(.light)_&]:group-hover:bg-indigo-100 [:is(.light)_&]:group-hover:border-indigo-300 [:is(.light)_&]:group-hover:shadow-none",
                   badge: "[:is(.light)_&]:text-indigo-700 [:is(.light)_&]:bg-indigo-50 [:is(.light)_&]:border-indigo-200 [:is(.light)_&]:group-hover:border-indigo-300 [:is(.light)_&]:group-hover:bg-indigo-100/70",
                   titleHover: "[:is(.light)_&]:group-hover:text-indigo-700",
                   arrow: "[:is(.light)_&]:border-[#E5E7EB] [:is(.light)_&]:bg-[#F9FAFB] [:is(.light)_&]:text-[#111827] [:is(.light)_&]:group-hover:bg-[#111827] [:is(.light)_&]:group-hover:text-white [:is(.light)_&]:group-hover:border-[#111827] [:is(.light)_&]:group-hover:shadow-none",
@@ -204,7 +203,6 @@ export function Projects({
               : {
                   glowBg: "[:is(.light)_&]:from-orange-500/0 [:is(.light)_&]:via-orange-500/0 [:is(.light)_&]:to-orange-500/[0.04]",
                   orb: "[:is(.light)_&]:hidden",
-                  iconBox: "[:is(.light)_&]:bg-orange-50 [:is(.light)_&]:border-orange-200 [:is(.light)_&]:text-orange-600 [:is(.light)_&]:group-hover:bg-orange-100 [:is(.light)_&]:group-hover:border-orange-300 [:is(.light)_&]:group-hover:shadow-none",
                   badge: "[:is(.light)_&]:text-orange-700 [:is(.light)_&]:bg-orange-50 [:is(.light)_&]:border-orange-200 [:is(.light)_&]:group-hover:border-orange-300 [:is(.light)_&]:group-hover:bg-orange-100/70",
                   titleHover: "[:is(.light)_&]:group-hover:text-orange-700",
                   arrow: "[:is(.light)_&]:border-[#E5E7EB] [:is(.light)_&]:bg-[#F9FAFB] [:is(.light)_&]:text-[#111827] [:is(.light)_&]:group-hover:bg-[#111827] [:is(.light)_&]:group-hover:text-white [:is(.light)_&]:group-hover:border-[#111827] [:is(.light)_&]:group-hover:shadow-none",
@@ -220,20 +218,12 @@ export function Projects({
                 transition={{ delay: idx * 0.08, duration: 0.4 }}
                 onClick={() => setSelectedProject(project)}
                 aria-label={`${project.title} 프로젝트 상세 보기`}
-                className="text-left glass-card project-card-interactive rounded-3xl p-8 sm:p-10 md:p-12 min-h-[340px] flex flex-col justify-between group overflow-hidden relative cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-emerald/70 [:is(.light)_&]:focus-visible:ring-[#111827]/40"
+                className="text-left glass-card project-card-interactive rounded-3xl p-8 sm:p-10 md:p-12 min-h-[300px] flex flex-col justify-between group overflow-hidden relative cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-emerald/70 [:is(.light)_&]:focus-visible:ring-[#111827]/40"
               >
                 <div className={`pointer-events-none absolute inset-0 bg-gradient-to-br from-primary-emerald/0 via-primary-emerald/0 to-primary-emerald/10 ${lightAccent.glowBg} opacity-0 group-hover:opacity-100 transition-opacity duration-300`} />
                 <div className={`pointer-events-none absolute -right-14 -top-14 w-56 h-56 rounded-full bg-primary-emerald/10 ${lightAccent.orb} blur-3xl group-hover:scale-125 group-hover:bg-primary-emerald/25 transition-all duration-500`} />
                 <div className="relative">
-                  <div className="flex items-start justify-between gap-4 mb-10">
-                    <div className={`w-12 h-12 rounded-2xl bg-primary-emerald/10 border border-primary-emerald/25 flex items-center justify-center text-primary-emerald shrink-0 group-hover:scale-110 group-hover:bg-primary-emerald/20 group-hover:border-primary-emerald/60 group-hover:shadow-[0_0_24px_rgba(16,185,129,0.35)] ${lightAccent.iconBox} transition-all duration-300`}>
-                      <Icon className="w-6 h-6" />
-                    </div>
-                    <span className={`font-mono text-xs text-primary-glow bg-primary-emerald/10 border border-primary-emerald/20 rounded-full px-3 py-1 group-hover:border-primary-emerald/45 group-hover:bg-primary-emerald/15 ${lightAccent.badge} transition-colors duration-300`}>
-                      {project.highlight}
-                    </span>
-                  </div>
-                  <div className="font-mono text-xs text-on-surface-variant [:is(.light)_&]:text-[#71717A] mb-2">{project.period}</div>
+                  <div className="font-mono text-xs text-on-surface-variant [:is(.light)_&]:text-[#71717A] mb-4">{project.period}</div>
                   <h4 className={`font-display text-2xl md:text-3xl font-bold mb-4 text-on-surface group-hover:text-primary-glow ${lightAccent.titleHover} transition-colors duration-300`}>{project.title}</h4>
                   <p className="text-on-surface/85 [:is(.light)_&]:text-[#374151] text-base leading-8 max-w-3xl">{project.description}</p>
                 </div>
@@ -285,14 +275,20 @@ export function Projects({
                   <div className="shrink-0 px-6 md:px-9 py-5 border-b border-on-surface/10 flex flex-col gap-4">
                     <div className="flex items-start justify-between gap-4">
                       <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2.5 mb-2">
-                          <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-primary-emerald [:is(.light)_&]:text-indigo-600 tracking-widest uppercase">
-                            <Sparkles className="w-3.5 h-3.5" /> PROJECT DEEP DIVE
-                          </span>
-                          <span className="font-mono text-[11px] text-primary-emerald [:is(.light)_&]:text-orange-700 bg-primary-emerald/10 [:is(.light)_&]:bg-orange-50 border border-primary-emerald/25 [:is(.light)_&]:border-orange-200 rounded-full px-2.5 py-0.5">
-                            {selectedProject.highlight}
-                          </span>
-                        </div>
+                        {selectedProject.githubUrl && (
+                          <div className="flex flex-wrap items-center gap-2.5 mb-2">
+                            <a
+                              href={selectedProject.githubUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1.5 text-xs font-mono text-primary-emerald [:is(.light)_&]:text-indigo-600 hover:underline underline-offset-4 transition-colors"
+                            >
+                              <Github className="w-3.5 h-3.5 shrink-0" />
+                              <span>{selectedProject.githubUrl}</span>
+                              <ExternalLink className="w-3 h-3 opacity-70 shrink-0" />
+                            </a>
+                          </div>
+                        )}
                         <h3 id="project-modal-title" className="font-display text-2xl md:text-3xl font-bold tracking-tight text-on-surface">
                           {selectedProject.title}
                         </h3>
@@ -384,28 +380,16 @@ export function Projects({
                           </div>
                         </div>
 
-                        {(selectedProject.demoUrl || selectedProject.githubUrl) && (
+                        {selectedProject.demoUrl && (
                           <div className="flex flex-wrap gap-2.5 pt-2 border-t border-on-surface/10 [:is(.light)_&]:border-[#E5E7EB]">
-                            {selectedProject.demoUrl && (
-                              <a
-                                href={selectedProject.demoUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-2 bg-primary-emerald [:is(.light)_&]:bg-[#111827] text-void [:is(.light)_&]:text-white font-semibold text-xs px-3.5 py-2 rounded-xl"
-                              >
-                                <ExternalLink className="w-3.5 h-3.5" /> 모델 보기
-                              </a>
-                            )}
-                            {selectedProject.githubUrl && (
-                              <a
-                                href={selectedProject.githubUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-2 bg-surface-high [:is(.light)_&]:bg-white [:is(.light)_&]:border [:is(.light)_&]:border-[#E5E7EB] [:is(.light)_&]:text-[#111827] text-xs font-medium px-3.5 py-2 rounded-xl"
-                              >
-                                <Github className="w-3.5 h-3.5" /> GitHub
-                              </a>
-                            )}
+                            <a
+                              href={selectedProject.demoUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-2 bg-primary-emerald [:is(.light)_&]:bg-[#111827] text-void [:is(.light)_&]:text-white font-semibold text-xs px-3.5 py-2 rounded-xl"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" /> 모델 보기
+                            </a>
                           </div>
                         )}
                       </div>
@@ -535,8 +519,7 @@ export function Projects({
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           {selectedProject.learnings.map(item => (
-                            <div key={item} className="modal-card rounded-2xl p-5 flex items-start gap-3.5">
-                              <CheckCircle2 className="w-5 h-5 text-primary-emerald [:is(.light)_&]:text-emerald-600 shrink-0 mt-0.5" />
+                            <div key={item} className="modal-card rounded-2xl p-5">
                               <p className="text-[14.5px] text-on-surface/90 [:is(.light)_&]:text-[#374151] leading-7">{item}</p>
                             </div>
                           ))}

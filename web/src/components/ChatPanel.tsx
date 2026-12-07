@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { ChatMessage, ChatSource, PortfolioNavigation } from "../types";
-import { Send, Bot, User, Sparkles, AlertCircle, RefreshCw, X, MapPin, ChevronRight, FileText } from "lucide-react";
+import { Send, Bot, User, AlertCircle, RefreshCw, X, MapPin, ChevronRight, FileText } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 
 const CHAT_HISTORY_STORAGE_KEY = "portfolio-chat-history";
@@ -381,6 +381,36 @@ function SourcesToggle({ sources }: { sources: ChatSource[] }) {
   );
 }
 
+function loadSavedMessages(): ChatMessage[] {
+  try {
+    const raw = window.localStorage.getItem(CHAT_HISTORY_STORAGE_KEY);
+    if (!raw) return [createWelcomeMessage()];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      return [createWelcomeMessage()];
+    }
+    const restored: ChatMessage[] = parsed
+      .filter(
+        (item: any) =>
+          item &&
+          (item.role === "user" || item.role === "model") &&
+          typeof item.text === "string"
+      )
+      .map((item: any, idx: number) => ({
+        id: typeof item.id === "string" ? item.id : `restored-${idx}`,
+        role: item.role,
+        text: item.text,
+        timestamp: item.timestamp ? new Date(item.timestamp) : new Date(),
+        navLabel: typeof item.navLabel === "string" ? item.navLabel : undefined,
+        navigation: item.navigation || undefined,
+        sources: Array.isArray(item.sources) ? item.sources : undefined,
+      }));
+    return restored.length > 0 ? restored : [createWelcomeMessage()];
+  } catch {
+    return [createWelcomeMessage()];
+  }
+}
+
 export function ChatPanel({
   onClose,
   onNavigate,
@@ -388,7 +418,7 @@ export function ChatPanel({
   onClose?: () => void;
   onNavigate?: (nav: PortfolioNavigation) => void;
 }) {
-  const [messages, setMessages] = useState<ChatMessage[]>(() => [createWelcomeMessage()]);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => loadSavedMessages());
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -400,15 +430,20 @@ export function ChatPanel({
   };
 
   useEffect(() => {
-    window.sessionStorage.removeItem(CHAT_HISTORY_STORAGE_KEY);
-  }, []);
-
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages, isLoading]);
+    try {
+      window.localStorage.setItem(
+        CHAT_HISTORY_STORAGE_KEY,
+        JSON.stringify(messages.slice(-40))
+      );
+    } catch {
+      // localStorage 용량 초과 또는 비활성 환경은 무시합니다.
+    }
+  }, [messages]);
 
   const handleSendMessage = async (textToSend: string) => {
     if (!textToSend.trim() || isLoading) return;
+
+    const suppressAutoNavigate = /(넘어가지|이동하지|열지\s*마|화면\s*고정)/.test(textToSend);
 
     setErrorMessage(null);
     const userMsg: ChatMessage = {
@@ -421,6 +456,8 @@ export function ChatPanel({
     setMessages((prev) => [...prev, userMsg]);
     setInputValue("");
     setIsLoading(true);
+    // 사용자가 새 질문을 보낼 때만 1회 스크롤하고, 답변 스트리밍 중에는 스크롤을 강제로 끌어내리지 않습니다.
+    window.requestAnimationFrame(() => scrollToBottom());
 
     try {
       // 최근 대화만 전달해 후속 질문의 대상을 해석하면서 요청 크기를 제한합니다.
@@ -502,7 +539,9 @@ export function ChatPanel({
           if (payload.type === "navigate" && payload.navigation) {
             activeNavLabel = payload.navigation.label || undefined;
             activeNavigation = payload.navigation;
-            onNavigate?.(payload.navigation);
+            if (!suppressAutoNavigate) {
+              onNavigate?.(payload.navigation);
+            }
           } else if (payload.type === "token" && typeof payload.text === "string") {
             accumulatedText += payload.text;
             upsertModelMessage(accumulatedText);
@@ -571,37 +610,25 @@ export function ChatPanel({
   return (
     <div className="font-chat glass-card rounded-2xl border border-white/10 [:is(.light)_&]:border-[#E5E7EB] bg-surface-low/50 [:is(.light)_&]:bg-white flex flex-col h-full relative overflow-hidden shadow-2xl [:is(.light)_&]:shadow-[0_20px_50px_-14px_rgba(15,23,42,0.14)]">
       {/* Header */}
-      <div className="px-4 py-3.5 border-b border-white/5 [:is(.light)_&]:border-[#E5E7EB] bg-surface-dim/80 [:is(.light)_&]:bg-[#F9FAFB] flex items-center justify-between gap-2">
+      <div className="px-4 py-3 border-b border-white/5 [:is(.light)_&]:border-[#E5E7EB] bg-surface-dim/80 [:is(.light)_&]:bg-[#F9FAFB] flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <div className="w-8 h-8 rounded-lg bg-primary-emerald/15 [:is(.light)_&]:bg-[#111827] border border-primary-emerald/30 [:is(.light)_&]:border-[#111827] flex items-center justify-center text-primary-emerald [:is(.light)_&]:text-white shrink-0">
             <Bot className="w-4 h-4" />
           </div>
-          <div className="min-w-0">
-            <h4 className="font-display text-[13px] sm:text-sm font-bold text-on-surface truncate">
-              Portfolio AI Assistant
-            </h4>
-            <p className="text-[10px] font-mono text-on-surface-variant [:is(.light)_&]:text-[#71717A] whitespace-nowrap">
-              AI ENGINEER
-            </p>
-          </div>
+          <h4 className="font-display text-sm font-bold text-on-surface truncate">
+            Portfolio AI Assistant
+          </h4>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          <div className="flex items-center gap-1 font-mono text-[9.5px] text-primary-emerald [:is(.light)_&]:text-emerald-700 bg-primary-emerald/10 [:is(.light)_&]:bg-emerald-50 border border-primary-emerald/20 [:is(.light)_&]:border-emerald-200 px-2 py-1 rounded whitespace-nowrap">
-            <Sparkles className="w-3 h-3" />
-            <span className="hidden sm:inline">TWIN_BOT_ACTIVE</span>
-            <span className="sm:hidden">ACTIVE</span>
-          </div>
-          {onClose && (
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-7 h-7 rounded-lg bg-surface-high [:is(.light)_&]:bg-white hover:bg-surface-highest [:is(.light)_&]:hover:bg-[#F3F4F6] border border-white/5 [:is(.light)_&]:border-[#E5E7EB] flex items-center justify-center text-on-surface hover:text-primary-emerald [:is(.light)_&]:hover:text-[#0A0A0A] transition-colors cursor-pointer"
-              title="Close Assistant"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
-        </div>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-7 h-7 rounded-lg bg-surface-high [:is(.light)_&]:bg-white hover:bg-surface-highest [:is(.light)_&]:hover:bg-[#F3F4F6] border border-white/5 [:is(.light)_&]:border-[#E5E7EB] flex items-center justify-center text-on-surface hover:text-primary-emerald [:is(.light)_&]:hover:text-[#0A0A0A] transition-colors cursor-pointer shrink-0"
+            title="Close Assistant"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
       {/* Messages Scroll Area */}
@@ -617,8 +644,8 @@ export function ChatPanel({
                 {isModel ? <Bot className="w-4 h-4" /> : <User className="w-4 h-4" />}
               </div>
 
-              <div className="min-w-0 flex-1">
-                <div className={`rounded-2xl px-4 py-3.5 text-[14.5px] sm:text-[15px] leading-[1.75] tracking-[0.005em] ${isModel ? "bg-surface-base [:is(.light)_&]:bg-[#F9FAFB] border border-white/5 [:is(.light)_&]:border-[#E5E7EB] text-on-surface/90 [:is(.light)_&]:text-[#374151] font-normal" : "bg-primary-emerald [:is(.light)_&]:bg-[#111827] text-void [:is(.light)_&]:text-white font-medium whitespace-pre-line"}`}>
+              <div className={isModel ? "min-w-0 flex-1" : "min-w-0 flex flex-col items-end"}>
+                <div className={`rounded-2xl ${isModel ? "px-4 py-3.5 text-[14.5px] sm:text-[15px] leading-[1.75] tracking-[0.005em] bg-surface-base [:is(.light)_&]:bg-[#F9FAFB] border border-white/5 [:is(.light)_&]:border-[#E5E7EB] text-on-surface/90 [:is(.light)_&]:text-[#374151] font-normal" : "w-fit max-w-full rounded-tr-sm px-3.5 py-2.5 text-[14px] leading-[1.6] bg-[#111827] text-white font-sans font-normal whitespace-pre-wrap break-words shadow-xs"}`}>
                   {isModel ? <RichMessageContent text={msg.text} /> : msg.text}
                 </div>
                 {isModel && (msg.navLabel || (msg.sources && msg.sources.length > 0)) && (

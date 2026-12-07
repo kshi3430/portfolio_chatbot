@@ -7,6 +7,7 @@
 - **기간**: 2025 ~ 2025 (완료)
 - **담당 역할**: AI 개발, AI Backend 개발, LangGraph 워크플로 설계, RAG · Vector DB 연동
 - **사용 기술**: Python, LangChain, LangGraph, TypeSafe Jev, PostgreSQL, pgvector, FastAPI, RAG, Vector DB, KoELECTRA
+- **GitHub**: https://github.com/JICHINI
 - **참고 링크**: https://east-flyingfish-9ab.notion.site/AI-engineer-9266299fe9ba821d99b001fff221f43b
 
 ### 개발 동기

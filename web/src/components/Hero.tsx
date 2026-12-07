@@ -15,7 +15,7 @@ export function Hero() {
     {
       label: "이메일",
       value: "kshi3430@gmail.com",
-      detail: "메일 보내기",
+      detail: "",
       icon: Mail,
       href: "mailto:kshi3430@gmail.com",
       lightIconClass: "[:is(.light)_&]:text-orange-600",
@@ -33,7 +33,7 @@ export function Hero() {
     {
       label: "소속 · 전공",
       value: "인공지능과",
-      detail: "경북소프트웨어마이스터고",
+      detail: "경북소프트웨어마이스터고등학교",
       icon: GraduationCap,
       lightIconClass: "[:is(.light)_&]:text-emerald-600",
       lightHoverClass: "[:is(.light)_&]:hover:border-emerald-200",
@@ -137,13 +137,17 @@ export function Hero() {
                   </span>
                   <Icon className={`w-4 h-4 text-primary-emerald/75 ${stat.lightIconClass} shrink-0`} />
                 </div>
-                <div className="min-w-0">
-                  <div className="font-display text-lg font-bold text-on-surface tracking-tight">
-                    {stat.value}
+                <div className={stat.detail ? "min-w-0" : "min-w-0 flex-1 flex items-center pb-2"}>
+                  <div className="min-w-0">
+                    <div className="font-display text-lg font-bold text-on-surface tracking-tight">
+                      {stat.value}
+                    </div>
+                    {stat.detail && (
+                      <p className="text-xs leading-relaxed text-on-surface-variant [:is(.light)_&]:text-[#374151] mt-1">
+                        {stat.detail}
+                      </p>
+                    )}
                   </div>
-                  <p className="text-xs leading-relaxed text-on-surface-variant [:is(.light)_&]:text-[#374151] mt-1">
-                    {stat.detail}
-                  </p>
                 </div>
               </>
             );

@@ -1,16 +1,15 @@
 import React from "react";
-import { Award, Calendar, CheckCircle2, Compass, GraduationCap } from "lucide-react";
 import { motion } from "motion/react";
 import { PortfolioNavigation } from "../types";
 
 // 1위 → 은상(2위급) → 3위 → 4위 → 특별상·부문상·장려상·교과우수상·입선 순으로 정렬
 const AWARDS: [string, string][] = [
-  ["2026 1학기 캡스톤 프로젝트 CapTeam", "1위"],
+  ["2026 1학기 캡스톤 프로젝트", "1위"],
   ["2026 국제교류 포트폴리오 대회", "은상"],
-  ["2025 동계 겨울방학 프로젝트 JICHINI", "3위"],
-  ["2025 경북소마고 교내 프로젝트 실직자", "4위"],
+  ["2025 동계 겨울방학 프로젝트", "3위"],
+  ["2025 경북소마고 교내 프로젝트", "4위"],
   ["2026 한국인공지능올림피아드 (KOAI)", "특별상"],
-  ["2026 경북 SWgo 해커톤 프로그램", "UX 맛집상"],
+  ["2026 경북 SWgo 해커톤 프로그램", "UI/UX상"],
   ["2025 DCC (Data Create Camp)", "장려상"],
   ["인공지능 1학년 교과우수상", "교과우수상"],
   ["2026 직업계고 K-TECH 아이디어 챌린지", "입선"],
@@ -34,14 +33,12 @@ const LIGHT_BADGE_PALETTE = [
 ];
 
 function AchievementGrid({
-  icon: Icon,
   title,
   targetKey,
   items,
   highlighted = false,
   lightHeaderColor = "[:is(.light)_&]:text-orange-600",
 }: {
-  icon: React.ComponentType<{ className?: string }>;
   title: string;
   targetKey: string;
   items: [string, string][];
@@ -56,8 +53,8 @@ function AchievementGrid({
         highlighted ? "p-4 -m-4 nav-highlight-glow border" : ""
       }`}
     >
-      <div className={`@3xl:col-span-4 @3xl:sticky @3xl:top-28 flex items-center gap-2 font-mono text-xs text-primary-emerald ${lightHeaderColor} tracking-widest`}>
-        <Icon className="w-4 h-4" /> {title}
+      <div className={`@3xl:col-span-4 @3xl:sticky @3xl:top-28 font-mono text-xs text-primary-emerald ${lightHeaderColor} tracking-widest`}>
+        {title}
       </div>
       <div className="@3xl:col-span-8 grid grid-cols-1 gap-4">
         {items.map(([name, badge], i) => (
@@ -98,8 +95,8 @@ export function Experience({
           data-nav-target="EDUCATION"
           className="scroll-mt-28 grid grid-cols-1 @3xl:grid-cols-12 gap-6 @3xl:gap-14 items-start"
         >
-          <div className="@3xl:col-span-4 @3xl:sticky @3xl:top-28 flex items-center gap-2 font-mono text-xs text-primary-emerald [:is(.light)_&]:text-emerald-600 tracking-widest">
-            <GraduationCap className="w-4 h-4" /> EDUCATION & ACTIVITY
+          <div className="@3xl:col-span-4 @3xl:sticky @3xl:top-28 font-mono text-xs text-primary-emerald [:is(.light)_&]:text-emerald-600 tracking-widest">
+            EDUCATION & ACTIVITY
           </div>
           <motion.div
             initial={{ opacity: 0, y: 18 }}
@@ -111,32 +108,28 @@ export function Experience({
             }`}
           >
             <div>
-              <div className="flex items-center gap-2 text-xs font-mono text-primary-emerald [:is(.light)_&]:text-[#71717A] mb-2.5">
-                <Calendar className="w-4 h-4 [:is(.light)_&]:text-emerald-600" /> 2025.03 — 2028.03
+              <div className="text-xs font-mono text-primary-emerald [:is(.light)_&]:text-[#71717A] mb-2.5">
+                2025.03 — 현재 (2028.03 졸업 예정)
               </div>
               <h3 className="font-display text-xl sm:text-2xl font-bold mb-1.5 text-on-surface">경북소프트웨어마이스터고등학교</h3>
               <p className="text-primary-glow [:is(.light)_&]:text-indigo-600 text-sm font-medium">인공지능과</p>
             </div>
 
             <div className="grid grid-cols-1 gap-3.5 text-sm text-on-surface-variant [:is(.light)_&]:text-[#374151]">
-              <div className="flex items-center gap-2.5 bg-surface-dim/60 [:is(.light)_&]:bg-[#F9FAFB] border border-white/5 [:is(.light)_&]:border-[#E5E7EB] rounded-xl px-4 py-3">
-                <CheckCircle2 className="w-4 h-4 text-primary-emerald [:is(.light)_&]:text-indigo-600 shrink-0" />
-                <span>인공지능 동아리 AI고라</span>
+              <div className="bg-surface-dim/60 [:is(.light)_&]:bg-[#F9FAFB] border border-white/5 [:is(.light)_&]:border-[#E5E7EB] rounded-xl px-4 py-3">
+                인공지능 동아리 AI고라
               </div>
-              <div className="flex items-center gap-2.5 bg-surface-dim/60 [:is(.light)_&]:bg-[#F9FAFB] border border-white/5 [:is(.light)_&]:border-[#E5E7EB] rounded-xl px-4 py-3">
-                <CheckCircle2 className="w-4 h-4 text-primary-emerald [:is(.light)_&]:text-emerald-600 shrink-0" />
-                <span>교내 환경 학생부 활동</span>
+              <div className="bg-surface-dim/60 [:is(.light)_&]:bg-[#F9FAFB] border border-white/5 [:is(.light)_&]:border-[#E5E7EB] rounded-xl px-4 py-3">
+                교내 환경 학생부 활동
               </div>
-              <div className="flex items-center gap-2.5 bg-surface-dim/60 [:is(.light)_&]:bg-[#F9FAFB] border border-white/5 [:is(.light)_&]:border-[#E5E7EB] rounded-xl px-4 py-3">
-                <CheckCircle2 className="w-4 h-4 text-primary-emerald [:is(.light)_&]:text-orange-600 shrink-0" />
-                <span>AI 서비스 프로젝트 개발</span>
+              <div className="bg-surface-dim/60 [:is(.light)_&]:bg-[#F9FAFB] border border-white/5 [:is(.light)_&]:border-[#E5E7EB] rounded-xl px-4 py-3">
+                AI 서비스 프로젝트 개발
               </div>
             </div>
           </motion.div>
         </div>
 
         <AchievementGrid
-          icon={Award}
           title="AWARDS & ACHIEVEMENTS"
           targetKey="AWARDS"
           items={AWARDS}
@@ -144,7 +137,6 @@ export function Experience({
           lightHeaderColor="[:is(.light)_&]:text-orange-600"
         />
         <AchievementGrid
-          icon={Compass}
           title="ACTIVITIES"
           targetKey="ACTIVITIES"
           items={ACTIVITIES}
