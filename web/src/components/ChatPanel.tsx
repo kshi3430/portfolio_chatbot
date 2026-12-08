@@ -150,6 +150,22 @@ function NumberedToggleCard({
   );
 }
 
+function splitLongParagraph(text: string): string[] {
+  // 좁은 채팅창에서 3문장 이상 줄글이 벽처럼 붙어 나오지 않도록 안전하게 문단 분리
+  if (text.length < 140) return [text];
+  const sentences = text
+    .split(/(?<=[.!?])\s+(?=[가-힣A-Za-z0-9`"'(\[])/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (sentences.length <= 2) return [text];
+
+  const paragraphs: string[] = [];
+  for (let idx = 0; idx < sentences.length; idx += 2) {
+    paragraphs.push(sentences.slice(idx, idx + 2).join(" "));
+  }
+  return paragraphs;
+}
+
 function FormattedTextBlock({ body }: { body: string }) {
   const lines = body
     .split("\n")
@@ -250,13 +266,15 @@ function FormattedTextBlock({ body }: { body: string }) {
       continue;
     }
 
-    // 4) 일반 문단
+    // 4) 일반 문단 (긴 줄글이 들어오면 2문장 단위로 자동 호흡 분리)
     flushBullets();
-    elements.push(
-      <p key={`p-${keyIdx++}`} className="leading-[1.75] break-keep [overflow-wrap:anywhere]">
-        {renderInlineFormatting(line)}
-      </p>
-    );
+    for (const para of splitLongParagraph(line)) {
+      elements.push(
+        <p key={`p-${keyIdx++}`} className="leading-[1.7] break-keep [overflow-wrap:anywhere]">
+          {renderInlineFormatting(para)}
+        </p>
+      );
+    }
     i++;
   }
 

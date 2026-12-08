@@ -1787,7 +1787,7 @@ JSON 스키마:
         response = self.client.chat.completions.create(
             model=self.upstage_model,
             messages=self._build_chitchat_messages(question, history),
-            temperature=0.3,
+            temperature=0.55,
             max_tokens=300,
         )
         answer = (response.choices[0].message.content or "").strip()
@@ -2237,7 +2237,7 @@ JSON 스키마:
         if intent == "chitchat":
             sources: List[Dict[str, Any]] = []
             messages = self._build_chitchat_messages(question, safe_history)
-            temperature = 0.3
+            temperature = 0.55
             max_tokens = 300
         else:
             effective_k = 5 if intent == "personal_tmi" else max(self.top_k, 8)
