@@ -1222,6 +1222,30 @@ class RAGEngine:
             "classified_by": "fallback_rule",
         }
 
+    @staticmethod
+    def _has_no_navigation_cue(question: str) -> bool:
+        q_norm = re.sub(r"\s+", "", (question or "").strip().lower())
+        no_nav_cues = (
+            "화면넘어가지",
+            "넘어가지마",
+            "넘어가지말",
+            "넘기지마",
+            "넘기지말",
+            "이동하지마",
+            "이동하지말",
+            "이동금지",
+            "스크롤하지마",
+            "스크롤하지말",
+            "화면열지마",
+            "화면열지말",
+            "창열지마",
+            "창열지말",
+            "모달열지마",
+            "모달열지말",
+            "화면그대로",
+        )
+        return any(cue in q_norm for cue in no_nav_cues)
+
     def _apply_isolation_guardrails(
         self,
         question: str,
@@ -1244,7 +1268,7 @@ class RAGEngine:
         ):
             return {
                 "intent": "out_of_scope",
-                "confidence": 1.0,
+                "intent_confidence": 1.0,
                 "target_project": "none",
                 "response_style": "normal",
                 "ui_target": "none",
@@ -1307,7 +1331,7 @@ class RAGEngine:
             target_project = "none"
 
         # UI 타겟 일관성 보정
-        if intent in ("chitchat", "out_of_scope", "personal_tmi"):
+        if intent in ("chitchat", "out_of_scope", "personal_tmi") or self._has_no_navigation_cue(question):
             ui_target = "none"
         elif intent in ("project_overview", "project_deep_dive") and target_project in (
             "project-jichini",
@@ -1784,8 +1808,8 @@ JSON 스키마:
 
     def _format_context_and_sources(self, docs: List[Document]) -> tuple[str, List[Dict[str, Any]]]:
         context = "\n\n---\n\n".join(
-            f"[참고 문서 {idx} | {doc.metadata.get('source', '포트폴리오 정보')}]\n{doc.page_content}"
-            for idx, doc in enumerate(docs, start=1)
+            f"[{doc.metadata.get('source', '포트폴리오 정보')}]\n{doc.page_content}"
+            for doc in docs
         )
         sources = [
             {
@@ -2000,7 +2024,7 @@ JSON 스키마:
         ui_target: UITargetType = "none",
     ) -> Optional[Dict[str, Any]]:
         """Jev가 판단한 ui_target과 검색 문서를 바탕으로 프론트엔드 자동 이동 대상을 결정합니다."""
-        if intent in ("chitchat", "out_of_scope", "personal_tmi") or not docs:
+        if intent in ("chitchat", "out_of_scope", "personal_tmi") or not docs or self._has_no_navigation_cue(question):
             return None
 
         if ui_target == "none":
