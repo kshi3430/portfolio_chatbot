@@ -4,6 +4,8 @@ import { Send, Bot, User, AlertCircle, RefreshCw, X, MapPin, ChevronRight, FileT
 import { motion, AnimatePresence } from "motion/react";
 
 const CHAT_HISTORY_STORAGE_KEY = "portfolio-chat-history";
+// 페이지가 열려 있는 동안 채팅창을 닫았다 다시 열 때만 대화를 유지하고, 새로고침/재접속 시에는 초기화합니다.
+let inMemoryMessages: ChatMessage[] | null = null;
 
 const createWelcomeMessage = (): ChatMessage => ({
   id: "welcome",
@@ -381,34 +383,16 @@ function SourcesToggle({ sources }: { sources: ChatSource[] }) {
   );
 }
 
-function loadSavedMessages(): ChatMessage[] {
+function getInitialMessages(): ChatMessage[] {
   try {
-    const raw = window.localStorage.getItem(CHAT_HISTORY_STORAGE_KEY);
-    if (!raw) return [createWelcomeMessage()];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed) || parsed.length === 0) {
-      return [createWelcomeMessage()];
-    }
-    const restored: ChatMessage[] = parsed
-      .filter(
-        (item: any) =>
-          item &&
-          (item.role === "user" || item.role === "model") &&
-          typeof item.text === "string"
-      )
-      .map((item: any, idx: number) => ({
-        id: typeof item.id === "string" ? item.id : `restored-${idx}`,
-        role: item.role,
-        text: item.text,
-        timestamp: item.timestamp ? new Date(item.timestamp) : new Date(),
-        navLabel: typeof item.navLabel === "string" ? item.navLabel : undefined,
-        navigation: item.navigation || undefined,
-        sources: Array.isArray(item.sources) ? item.sources : undefined,
-      }));
-    return restored.length > 0 ? restored : [createWelcomeMessage()];
+    window.localStorage.removeItem(CHAT_HISTORY_STORAGE_KEY);
   } catch {
-    return [createWelcomeMessage()];
+    // localStorage 접근 불가 환경은 무시합니다.
   }
+  if (!inMemoryMessages || inMemoryMessages.length === 0) {
+    inMemoryMessages = [createWelcomeMessage()];
+  }
+  return inMemoryMessages;
 }
 
 export function ChatPanel({
@@ -418,7 +402,7 @@ export function ChatPanel({
   onClose?: () => void;
   onNavigate?: (nav: PortfolioNavigation) => void;
 }) {
-  const [messages, setMessages] = useState<ChatMessage[]>(() => loadSavedMessages());
+  const [messages, setMessages] = useState<ChatMessage[]>(() => getInitialMessages());
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -430,14 +414,7 @@ export function ChatPanel({
   };
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(
-        CHAT_HISTORY_STORAGE_KEY,
-        JSON.stringify(messages.slice(-40))
-      );
-    } catch {
-      // localStorage 용량 초과 또는 비활성 환경은 무시합니다.
-    }
+    inMemoryMessages = messages.slice(-40);
   }, [messages]);
 
   const handleSendMessage = async (textToSend: string) => {
