@@ -149,25 +149,25 @@
     },
     {
       "id": "award-sw-ai-creative-hackathon",
-      "content": "김성현은 제8회 SW·AI교육 창의융합 해커톤 고등부에서 1위(창의융합상·경상북도교육감상)를 수상했습니다.",
+      "content": "김성현은 제8회 SW·AI교육 창의융합 해커톤 고등부에서 위험해(海) 프로젝트로 1위(창의융합상·경상북도교육감상)를 수상했습니다.",
       "metadata": {
         "document_type": "award",
         "section": "profile",
         "topic": "award",
-        "award_name": "제8회 SW·AI교육 창의융합 해커톤 고등부 1위 (창의융합상·경상북도교육감상)",
-        "related_project": null,
+        "award_name": "제8회 SW·AI교육 창의융합 해커톤 고등부 1위 (위험해(海) · 창의융합상·경상북도교육감상)",
+        "related_project": "위험해(海)",
         "result": "1위"
       }
     },
     {
       "id": "award-swgo-hackathon",
-      "content": "김성현은 2026 경북 SWgo 해커톤 프로그램에서 UX 맛집상을 수상했습니다.",
+      "content": "김성현은 2026 경북 SWgo 해커톤 프로그램에서 Toonmate 프로젝트로 UX 맛집상을 수상했습니다.",
       "metadata": {
         "document_type": "award",
         "section": "profile",
         "topic": "award",
-        "award_name": "2026 경북 SWgo 해커톤 UX 맛집상",
-        "related_project": null,
+        "award_name": "2026 경북 SWgo 해커톤 UX 맛집상 (Toonmate)",
+        "related_project": "Toonmate",
         "result": "UX 맛집상"
       }
     },
