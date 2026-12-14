@@ -100,9 +100,9 @@ JEV_UI_TARGET_CRITERIA: Dict[str, str] = {
 
 PORTFOLIO_BASE_SUMMARY = """[기본 포트폴리오 요약 — 항상 참고 가능한 핵심 사실]
 - 프로필: 김성현 (AI Engineer, 2009년 4월 15일생), 경북소프트웨어마이스터고등학교 인공지능과 (2025년 3월 입학 · 현재 재학 중, 2028년 3월 졸업 예정, 동아리 ai고라 · 교내 환경 학생부 활동), 이메일 kshi3430@gmail.com, GitHub https://github.com/kshi3430
-- 기술 스택: Primary Stack (Python, LangChain, RAG, LangGraph, LangSmith / 프로젝트 활용: TypeSafe Jev, Prompt Engineering, Vector DB, pgvector, Pydantic structured output) | Also Stack (PyTorch, FastAPI, Docker, PostgreSQL)
+- 기술 스택: Primary Stack (Python, LangChain, LangGraph, LangSmith / 프로젝트 활용: TypeSafe Jev, Prompt Engineering, Vector DB, pgvector, Pydantic structured output) | Also Stack (PyTorch, FastAPI, Docker, PostgreSQL)
 - 대표 프로젝트:
-  1) JICHINI (2025 동계 겨울방학 프로젝트, 3인 팀, AI·AI Backend 담당): AI 기반 사회초년생 고민 유사도 기반 연결·위로 서비스 (TypeSafe Jev, LangGraph HITL 분기, PostgreSQL·pgvector 영속 대화 메모리·유사 매칭, KoELECTRA NER 비식별화, Upstage Solar Embedding / 성과: 검색 Top-1 84.6%→96.2%, 응답 p95 44.4% 감소, 1,000턴 예상 API 비용 28.9% 절감 / 2025 동계 프로젝트 3위 수상, GitHub: https://github.com/JICHINI)
+  1) JICHINI (2025 동계 겨울방학 프로젝트, 3인 팀, AI·AI Backend 담당): AI 기반 사회초년생 고민 유사도 기반 연결·위로 서비스 (TypeSafe Jev, LangGraph HITL 분기, PostgreSQL·pgvector 영속 대화 메모리·유사 매칭, KoELECTRA NER 비식별화, Upstage Solar Embedding / 성과: 검색 Top-1 84.6%→96.2%, 응답 p95 44.4% 감소, 1,000턴 예상 API 비용 28.9% 절감 / 2025 동계 프로젝트 3위 수상, GitHub: https://github.com/JICHINI/ai)
   2) CapTeam (2026 1학기 캡스톤 프로젝트, 5인 팀, AI·AI Backend 담당): AI 기반 팀 자동 생성 및 캡스톤 전체 관리 서비스 (LangGraph Reflection Loop·검증 워크플로, Pydantic structured output, 과대평가 점수 상한 보정, FastAPI / 성과: 병렬 처리로 소요 시간 514.67초→179.44초 2.87배 단축 / 2026 1학기 캡스톤 1위 수상, GitHub: https://github.com/CapTeam-gao)
   3) Portfolio AI Chatbot: 현재 포트폴리오 사이트의 Dual-Path(Vercel Serverless + Render FastAPI) RAG 챗봇 (TypeSafe Jev, ChromaDB+Kiwi BM25 Hybrid Search, LangGraph, Upstage Solar Pro 4, LangSmith)"""
 

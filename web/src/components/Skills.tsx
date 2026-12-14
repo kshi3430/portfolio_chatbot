@@ -11,7 +11,7 @@ const SKILL_GROUPS: TechStackGroup[] = [
   {
     category: "Primary Stack",
     subtitle: "AI 워크플로 설계와 RAG 시스템 구현에 주력으로 사용하는 기술",
-    skills: ["Python", "LangChain", "RAG", "LangGraph", "LangSmith"],
+    skills: ["Python", "LangChain", "LangGraph", "LangSmith"],
     accent: true,
   },
   {
@@ -24,7 +24,6 @@ const SKILL_GROUPS: TechStackGroup[] = [
 const PRIMARY_TAG_LIGHT_ACCENTS: Record<string, string> = {
   Python: "[:is(.light)_&]:bg-indigo-50 [:is(.light)_&]:text-indigo-700 [:is(.light)_&]:border-indigo-200",
   LangChain: "[:is(.light)_&]:bg-emerald-50 [:is(.light)_&]:text-emerald-700 [:is(.light)_&]:border-emerald-200",
-  RAG: "[:is(.light)_&]:bg-orange-50 [:is(.light)_&]:text-orange-700 [:is(.light)_&]:border-orange-200",
   LangGraph: "[:is(.light)_&]:bg-violet-50 [:is(.light)_&]:text-violet-700 [:is(.light)_&]:border-violet-200",
   LangSmith: "[:is(.light)_&]:bg-rose-50 [:is(.light)_&]:text-rose-700 [:is(.light)_&]:border-rose-200",
 };

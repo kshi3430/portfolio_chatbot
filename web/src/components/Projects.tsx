@@ -90,7 +90,7 @@ const PROJECTS_DATA: Project[] = [
     tags: ["Python", "LangChain", "LangGraph", "TypeSafe Jev", "PostgreSQL", "pgvector", "FastAPI"],
     highlight: "Top-1 96.2% · p95 44.4% ↓",
     gridSpan: "medium",
-    githubUrl: "https://github.com/JICHINI",
+    githubUrl: "https://github.com/JICHINI/ai",
   },
 ];
 

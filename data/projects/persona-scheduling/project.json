@@ -57,12 +57,12 @@
     },
     {
       "id": "profile-ai-stack",
-      "content": "김성현의 주요 기술 스택(Primary Stack)은 Python, LangChain, RAG, LangGraph, LangSmith입니다. 프로젝트에서는 TypeSafe Jev, Prompt Engineering, Vector DB, pgvector, Pydantic structured output도 활용했습니다.",
+      "content": "김성현의 주요 기술 스택(Primary Stack)은 Python, LangChain, LangGraph, LangSmith입니다. 프로젝트에서는 TypeSafe Jev, Prompt Engineering, Vector DB, pgvector, Pydantic structured output도 활용했습니다.",
       "metadata": {
         "document_type": "skill",
         "section": "profile",
         "topic": "ai_stack",
-        "technologies": "Python, LangChain, RAG, LangGraph, LangSmith, TypeSafe Jev, Prompt Engineering, Vector DB, pgvector, Pydantic"
+        "technologies": "Python, LangChain, LangGraph, LangSmith, TypeSafe Jev, Prompt Engineering, Vector DB, pgvector, Pydantic"
       }
     },
     {

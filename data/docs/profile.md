@@ -20,7 +20,7 @@
 
 ## [Profile / 기술 스택] Primary Stack (AI · RAG · LangGraph)
 
-김성현의 주요 기술 스택(Primary Stack)은 **Python, LangChain, RAG, LangGraph, LangSmith**입니다.
+김성현의 주요 기술 스택(Primary Stack)은 **Python, LangChain, LangGraph, LangSmith**입니다.
 프로젝트에서는 **TypeSafe Jev, Prompt Engineering, Vector DB, pgvector, Pydantic structured output**도 함께 활용했습니다.
 
 ## [Profile / 기술 스택] Also Stack (백엔드 · 인프라 · 협업 도구)
