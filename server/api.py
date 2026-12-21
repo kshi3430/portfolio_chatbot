@@ -54,6 +54,7 @@ class ChatHistoryItem(BaseModel):
 class ChatRequest(BaseModel):
     question: str
     history: list[ChatHistoryItem] = Field(default_factory=list)
+    lang: Literal["ko", "en"] = "ko"
 
 
 class ChatResponse(BaseModel):
@@ -78,7 +79,7 @@ def _build_engine_sync():
         typesafe_api_key=os.getenv("TYPESAFE_API_KEY", ""),
         typesafe_model=os.getenv("TYPESAFE_DEFAULT_MODEL", "jev-latest"),
         rebuild=False,
-        top_k=9,
+        top_k=6,
         chunk_size=1000,
         chunk_overlap=0,
         persist_directory=str(ROOT_DIR / "chroma_db"),
@@ -207,7 +208,7 @@ async def chat(request: ChatRequest) -> ChatResponse:
     history = await _prepare_chat_inputs(request)
 
     try:
-        result = rag_engine.query(request.question, history=history)
+        result = rag_engine.query(request.question, history=history, ui_lang=request.lang)
 
         return ChatResponse(
             answer=result["answer"],
@@ -225,7 +226,7 @@ async def chat_stream(request: ChatRequest):
 
     def event_generator():
         try:
-            for event in rag_engine.stream_query(request.question, history=history):
+            for event in rag_engine.stream_query(request.question, history=history, ui_lang=request.lang):
                 yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
         except Exception as e:
             print(f"❌ 스트리밍 오류 발생: {str(e)}")

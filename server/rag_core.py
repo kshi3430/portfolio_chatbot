@@ -53,6 +53,12 @@ try:
         JEV_UI_TARGET_CRITERIA,
         CHITCHAT_SYSTEM_PROMPT,
         OUT_OF_SCOPE_RESPONSE,
+        OUT_OF_SCOPE_RESPONSE_EN,
+        ENGLISH_CHITCHAT_INSTRUCTION,
+        ENGLISH_QA_INSTRUCTION,
+        KOREAN_QA_INSTRUCTION,
+        DETAIL_MODE_INSTRUCTION,
+        CONCISE_MODE_INSTRUCTION,
         INTENT_SYSTEM_PROMPTS,
         STYLE_INSTRUCTIONS,
         QA_PROMPT_TEMPLATE,
@@ -71,6 +77,12 @@ except ImportError:
         JEV_UI_TARGET_CRITERIA,
         CHITCHAT_SYSTEM_PROMPT,
         OUT_OF_SCOPE_RESPONSE,
+        OUT_OF_SCOPE_RESPONSE_EN,
+        ENGLISH_CHITCHAT_INSTRUCTION,
+        ENGLISH_QA_INSTRUCTION,
+        KOREAN_QA_INSTRUCTION,
+        DETAIL_MODE_INSTRUCTION,
+        CONCISE_MODE_INSTRUCTION,
         INTENT_SYSTEM_PROMPTS,
         STYLE_INSTRUCTIONS,
         QA_PROMPT_TEMPLATE,
@@ -188,6 +200,9 @@ class PortfolioGraphState(TypedDict):
     """LangGraph 워크플로 상태 스키마"""
     question: str
     history: List[Dict[str, str]]
+    ui_lang: str
+    response_lang: str
+    detail_requested: bool
     intent: IntentType
     intent_confidence: float
     target_project: TargetProjectType
@@ -354,7 +369,7 @@ class RAGEngine:
         query_embedding_model: str = DEFAULT_QUERY_EMBEDDING_MODEL,
         base_url: str = DEFAULT_UPSTAGE_BASE_URL,
         persist_directory: str = "./chroma_db",
-        top_k: int = 9,
+        top_k: int = 6,
         chunk_size: int = 1000,
         chunk_overlap: int = 0,
         docs_dir: Optional[str] = None,
@@ -1774,7 +1789,68 @@ JSON 스키마:
             "retrieval_query": retrieval_query,
         }
 
-    def _build_chitchat_messages(self, question: str, history: List[Dict[str, str]]) -> List[Dict[str, str]]:
+    @staticmethod
+    def _detect_response_language(question: str, ui_lang: str = "ko") -> Literal["ko", "en"]:
+        text = (question or "").strip()
+        if re.search(r"[가-힣ㄱ-ㅎㅏ-ㅣ]", text):
+            return "ko"
+
+        en_words = re.findall(r"[A-Za-z]+(?:'[A-Za-z]+)*", text)
+        en_greetings = {
+            "hi", "hello", "hey", "thanks", "thank", "thx", "bye", "goodbye", "yo", "sup", "help",
+        }
+        if len(en_words) >= 2:
+            return "en"
+        if len(en_words) == 1 and en_words[0].lower() in en_greetings:
+            return "en"
+
+        return "en" if ui_lang == "en" else "ko"
+
+    @staticmethod
+    def _is_detail_requested(question: str) -> bool:
+        lowered = (question or "").lower()
+        detail_cues = (
+            "자세히", "구체적으로", "상세히", "상세하게", "깊게", "디테일",
+            "in detail", "detailed", "deep dive", "thoroughly", "more detail",
+        )
+        return any(cue in lowered for cue in detail_cues)
+
+    def _resolve_effective_k(
+        self,
+        intent: IntentType,
+        target_project: TargetProjectType,
+        question: str,
+    ) -> int:
+        if intent == "personal_tmi":
+            return 5
+        lowered = (question or "").lower()
+        compound_cues = (
+            "이랑", "하고", "같이", "비교", "차이", "및", "둘 다", "모두",
+            "compare", "comparison", "vs", "versus", "difference",
+        )
+        is_compound = (
+            target_project == "both"
+            or any(cue in lowered for cue in compound_cues)
+            or bool(re.search(r"\band\b", lowered))
+        )
+        return 8 if is_compound else self.top_k
+
+    def _build_chitchat_messages(
+        self,
+        question: str,
+        history: List[Dict[str, str]],
+        response_lang: str = "ko",
+    ) -> List[Dict[str, str]]:
+        if response_lang == "en":
+            prompt = (
+                f"Previous conversation:\n{self._format_history(history, limit=4)}\n\n"
+                f"User message: {question}\n\nAnswer:"
+            )
+            return [
+                {"role": "system", "content": CHITCHAT_SYSTEM_PROMPT + ENGLISH_CHITCHAT_INSTRUCTION},
+                {"role": "user", "content": prompt},
+            ]
+
         prompt = f"이전 대화:\n{self._format_history(history, limit=4)}\n\n사용자 메시지: {question}\n\n답변:"
         return [
             {"role": "system", "content": CHITCHAT_SYSTEM_PROMPT},
@@ -1784,9 +1860,12 @@ JSON 스키마:
     def _node_handle_chitchat(self, state: PortfolioGraphState) -> Dict[str, Any]:
         question = state["question"]
         history = state.get("history") or []
+        response_lang = state.get("response_lang") or self._detect_response_language(
+            question, state.get("ui_lang", "ko")
+        )
         response = self.client.chat.completions.create(
             model=self.upstage_model,
-            messages=self._build_chitchat_messages(question, history),
+            messages=self._build_chitchat_messages(question, history, response_lang=response_lang),
             temperature=0.55,
             max_tokens=300,
         )
@@ -1798,11 +1877,14 @@ JSON 스키마:
             "sources": [],
         }
 
-    def _node_handle_out_of_scope(self, _state: PortfolioGraphState) -> Dict[str, Any]:
+    def _node_handle_out_of_scope(self, state: PortfolioGraphState) -> Dict[str, Any]:
+        response_lang = state.get("response_lang") or self._detect_response_language(
+            state.get("question", ""), state.get("ui_lang", "ko")
+        )
         return {
             "documents": [],
             "context": "",
-            "answer": OUT_OF_SCOPE_RESPONSE,
+            "answer": OUT_OF_SCOPE_RESPONSE_EN if response_lang == "en" else OUT_OF_SCOPE_RESPONSE,
             "sources": [],
         }
 
@@ -1823,7 +1905,7 @@ JSON 스키마:
 
     def _node_hybrid_retrieve(self, state: PortfolioGraphState) -> Dict[str, Any]:
         intent = state["intent"]
-        effective_k = 5 if intent == "personal_tmi" else max(self.top_k, 8)
+        effective_k = self._resolve_effective_k(intent, state["target_project"], state["question"])
         docs = self.hybrid_search(
             query=state["retrieval_query"],
             intent=intent,
@@ -1849,16 +1931,30 @@ JSON 스키마:
         target_project: TargetProjectType,
         response_style: ResponseStyleType,
         context: str,
+        response_lang: str = "ko",
+        detail_requested: bool = False,
     ) -> List[Dict[str, str]]:
         system_prompt = INTENT_SYSTEM_PROMPTS.get(intent_key, BASELINE_SYSTEM_PROMPT)
+        if response_lang == "en":
+            system_prompt = (
+                f"{system_prompt}\n\n"
+                "IMPORTANT: Respond strictly in natural, conversational English. "
+                "Do NOT output any Korean characters anywhere (including headings and bullets)."
+            )
         style_instruction = STYLE_INSTRUCTIONS.get(response_style, STYLE_INSTRUCTIONS["normal"])
+        detail_instruction = DETAIL_MODE_INSTRUCTION if detail_requested else CONCISE_MODE_INSTRUCTION
+        language_instruction = ENGLISH_QA_INSTRUCTION if response_lang == "en" else KOREAN_QA_INSTRUCTION
+        answer_cue = "Answer:" if response_lang == "en" else "답변:"
         prompt = QA_PROMPT_TEMPLATE.format(
             intent=intent_key,
             target_project=target_project,
             style_instruction=style_instruction,
+            detail_instruction=detail_instruction,
             history=self._format_history(history),
             context=context,
             question=question,
+            language_instruction=language_instruction,
+            answer_cue=answer_cue,
         )
         return [
             {"role": "system", "content": system_prompt},
@@ -1870,19 +1966,26 @@ JSON 스키마:
         state: PortfolioGraphState,
         intent_key: IntentType,
     ) -> Dict[str, Any]:
+        question = state["question"]
+        response_lang = state.get("response_lang") or self._detect_response_language(
+            question, state.get("ui_lang", "ko")
+        )
+        detail_requested = bool(state.get("detail_requested", self._is_detail_requested(question)))
         messages = self._build_intent_messages(
             intent_key=intent_key,
-            question=state["question"],
+            question=question,
             history=state.get("history") or [],
             target_project=state.get("target_project", "none"),
             response_style=state.get("response_style", "normal"),
             context=state.get("context", ""),
+            response_lang=response_lang,
+            detail_requested=detail_requested,
         )
         response = self.client.chat.completions.create(
             model=self.upstage_model,
             messages=messages,
             temperature=0.35,
-            max_tokens=1000,
+            max_tokens=900 if detail_requested else 500,
         )
         answer = (response.choices[0].message.content or "").strip()
         return {"answer": answer}
@@ -2167,16 +2270,27 @@ JSON 스키마:
             "label": f"{project_label} · {modal_label}",
         }
 
-    def query(self, question: str, history: List[Dict[str, str]] | None = None) -> Dict[str, Any]:
+    def query(
+        self,
+        question: str,
+        history: List[Dict[str, str]] | None = None,
+        ui_lang: str = "ko",
+    ) -> Dict[str, Any]:
         """
         LangGraph 파이프라인을 실행하여 질문에 대한 답변과 출처, 분류 메타데이터를 반환합니다.
         """
         if self.graph is None:
             raise ValueError("LangGraph가 초기화되지 않았습니다. build_qa_chain()을 먼저 실행하세요.")
 
+        response_lang = self._detect_response_language(question, ui_lang=ui_lang)
+        detail_requested = self._is_detail_requested(question)
+
         initial_state: PortfolioGraphState = {
             "question": question,
             "history": history or [],
+            "ui_lang": ui_lang,
+            "response_lang": response_lang,
+            "detail_requested": detail_requested,
             "intent": "career_profile",
             "intent_confidence": 0.0,
             "target_project": "none",
@@ -2203,15 +2317,23 @@ JSON 스키마:
             "intent": intent,
             "target_project": target_project,
             "response_style": final_state.get("response_style", "normal"),
+            "response_lang": response_lang,
             "classified_by": final_state.get("classified_by", ""),
             "navigation": self._resolve_navigation(intent, target_project, docs, question, ui_target=ui_target),
         }
 
-    def stream_query(self, question: str, history: List[Dict[str, str]] | None = None):
+    def stream_query(
+        self,
+        question: str,
+        history: List[Dict[str, str]] | None = None,
+        ui_lang: str = "ko",
+    ):
         """
         Jev 분류 및 Hybrid Search 후 화면 이동(navigate) 이벤트와 LLM 토큰을 순차 스트리밍합니다.
         """
         safe_history = history or []
+        response_lang = self._detect_response_language(question, ui_lang=ui_lang)
+        detail_requested = self._is_detail_requested(question)
         classified = self._node_classify_input({"question": question, "history": safe_history})
         intent: IntentType = classified["intent"]
         target_project: TargetProjectType = classified["target_project"]
@@ -2220,14 +2342,16 @@ JSON 스키마:
         classified_by: str = classified["classified_by"]
 
         if intent == "out_of_scope":
-            yield {"type": "token", "text": OUT_OF_SCOPE_RESPONSE}
+            out_msg = OUT_OF_SCOPE_RESPONSE_EN if response_lang == "en" else OUT_OF_SCOPE_RESPONSE
+            yield {"type": "token", "text": out_msg}
             yield {
                 "type": "done",
-                "answer": OUT_OF_SCOPE_RESPONSE,
+                "answer": out_msg,
                 "sources": [],
                 "intent": intent,
                 "target_project": target_project,
                 "response_style": response_style,
+                "response_lang": response_lang,
                 "classified_by": classified_by,
                 "navigation": None,
             }
@@ -2236,11 +2360,11 @@ JSON 스키마:
         navigation: Optional[Dict[str, Any]] = None
         if intent == "chitchat":
             sources: List[Dict[str, Any]] = []
-            messages = self._build_chitchat_messages(question, safe_history)
+            messages = self._build_chitchat_messages(question, safe_history, response_lang=response_lang)
             temperature = 0.55
             max_tokens = 300
         else:
-            effective_k = 5 if intent == "personal_tmi" else max(self.top_k, 8)
+            effective_k = self._resolve_effective_k(intent, target_project, question)
             docs = self.hybrid_search(
                 query=classified["retrieval_query"],
                 intent=intent,
@@ -2263,9 +2387,11 @@ JSON 스키마:
                 target_project=target_project,
                 response_style=response_style,
                 context=context,
+                response_lang=response_lang,
+                detail_requested=detail_requested,
             )
             temperature = 0.35
-            max_tokens = 1000
+            max_tokens = 900 if detail_requested else 500
 
         stream = self.client.chat.completions.create(
             model=self.upstage_model,
@@ -2291,6 +2417,7 @@ JSON 스키마:
             "intent": intent,
             "target_project": target_project,
             "response_style": response_style,
+            "response_lang": response_lang,
             "classified_by": classified_by,
             "navigation": navigation,
         }

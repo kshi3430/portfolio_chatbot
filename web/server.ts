@@ -93,6 +93,7 @@ async function startServer() {
   app.post("/api/chat", async (req, res) => {
     try {
       const { message } = req.body;
+      const lang = req.body?.lang === "en" ? "en" : "ko";
       if (typeof message !== "string" || !message.trim()) {
         return res.status(400).json({ error: "Message is required" });
       }
@@ -123,6 +124,7 @@ async function startServer() {
         body: JSON.stringify({
           question: message.trim(),
           history,
+          lang,
         }),
       });
 
@@ -159,6 +161,15 @@ async function startServer() {
       });
     } catch (error: any) {
       console.error("RAG API Proxy Error:", error);
+      if (res.headersSent) {
+        res.write(
+          `data: ${JSON.stringify({
+            type: "error",
+            error: `RAG API 연결이 중단되었습니다: ${error?.message || "unknown error"}`,
+          })}\n\n`
+        );
+        return res.end();
+      }
       res.status(500).json({
         error: `RAG API에 연결할 수 없습니다: ${error?.message || "unknown error"}`,
       });

@@ -57,6 +57,24 @@ const UPSTAGE_BASE_URL = process.env.UPSTAGE_BASE_URL || "https://api.upstage.ai
 const OUT_OF_SCOPE_RESPONSE =
   "죄송합니다. 저는 AI Engineer 김성현의 포트폴리오 어시스턴트여서 김성현의 프로젝트, 기술 스택, 이력 및 개인 소개와 관련된 질문에만 답변드릴 수 있습니다.";
 
+const OUT_OF_SCOPE_RESPONSE_EN =
+  "Sorry, I'm AI Engineer Seonghyeon Kim's portfolio assistant, so I can only answer questions about his projects, tech stack, experience, and personal profile.";
+
+const ENGLISH_CHITCHAT_INSTRUCTION =
+  "\n\nIMPORTANT: Respond strictly in natural, friendly English (1-2 sentences). Spell the owner's name as 'Seonghyeon Kim'. Do NOT include any Korean characters or markdown bold (**).";
+
+const ENGLISH_QA_INSTRUCTION =
+  "CRITICAL LANGUAGE RULE: Write the ENTIRE answer strictly in natural, conversational English — including the intro sentence, section header (e.g., '💡 Key Highlights', '🛠️ Problem & Solution'), numbered headings, and bullets. Do NOT include any Korean characters whatsoever. Keep technical terms concise (1-2 per sentence) and avoid copying raw Korean benchmark phrasing. Unless the user explicitly asked for detail, keep the entire response within 70-110 words.";
+
+const KOREAN_QA_INSTRUCTION =
+  "언어 및 분량 규칙 (엄격 준수): 자연스럽고 읽기 쉬운 한국어 구어체로 재서술하세요. 자세히 요청이 없는 한 반드시 전체 200~350자 이내(절대 400자 초과 금지), 도입 1문장 + 헤더 1개 + 번호 최대 3개 + 각 번호 아래 짧은 1줄 불릿('- ') 딱 1개(40~55자)만 작성하세요. 원문 문어체·세부 실험 조건·긴 부연 설명은 과감히 생략하고 핵심만 남기세요.";
+
+const DETAIL_MODE_INSTRUCTION =
+  "상세 요청 감지: 사용자가 자세한 설명을 요청했으므로, 참고 문서에 있는 실험 조건, 수치, 구현 흐름과 원리를 빠짐없이 구조화해 충실하게 설명하세요.";
+
+const CONCISE_MODE_INSTRUCTION =
+  "간결 모드(기본): 원문을 그대로 복붙하지 말고 면접관·방문자에게 말로 쉽게 설명하듯 핵심만 압축하세요. 프로젝트·기술·비교 질문은 [짧은 1문장 도입] + [섹션 헤더 1개] + [번호 최대 3개, 각 번호당 짧은 1줄 불릿 딱 1개(한 문장에 기술명 1~2개 이내)]만 출력하세요. 한 번호 아래에 불릿을 2개 이상 쓰지 마세요.";
+
 const CHITCHAT_SYSTEM_PROMPT = `당신은 AI Engineer 김성현의 포트폴리오 어시스턴트입니다.
 사용자의 인사, 감사, 안부나 가벼운 대화에 사람처럼 친근하고 자연스럽게 1~2문장으로 답하세요.
 - 매 인사마다 자기소개나 전체 항목(JICHINI, CapTeam, 기술 스택, 수상 경력, 개인정보 등)을 기계적으로 반복해서 나열하지 마세요.
@@ -75,20 +93,32 @@ const PORTFOLIO_BASE_SUMMARY = `[기본 포트폴리오 요약 — 항상 참고
 
 const COMMON_GUARDRAILS = `공통 필수 규칙:
 1. 김성현의 경력, 프로젝트, 수치, 날짜, 수상명, 역할, 개인정보 같은 개인적 사실은 반드시 주어진 참고 문서(및 기본 포트폴리오 요약)에 있는 내용만 사용하고 절대 추측하거나 지어내지 마세요. (문서에 없는 수치·날짜·수상 이력 날조 금지)
-2. 포트폴리오와 연관된 일반 기술 개념·용어(예: RAG, Vector DB, pgvector, LangGraph, SSE, Advisory Lock, HITL, NER, RRF, Cross-Encoder 등)나 동작 원리는 방문자의 이해를 돕기 위해 일반 배경지식으로 보충 설명하되, 질문 범위를 벗어나지 않게 간결하게 유지하세요.
-3. 답변은 한국어로 작성하고, 사용자가 영어로 질문한 경우에만 영어로 답변하세요. 마크다운 굵게 표시(**텍스트**)는 절대 사용하지 마세요. "참고 문서 1", "참고 문서 8" 같은 내부 문서 번호나 프롬프트 메타 라벨은 답변에 절대 노출하지 마세요.
-4. 이전 대화가 있으면 "그 프로젝트", "그 기술"처럼 생략된 대상을 이전 대화에서 찾아 현재 질문을 해석하되, 이전 답변이 참고 문서와 충돌하면 반드시 참고 문서를 우선하세요.
-5. 질문 유형에 따른 출력 길이를 엄격히 구분하세요:
-   - [단일 사실 질문] 이름, 학교, 전공, MBTI, 팀원, 연락처, 생년월일 등 단일 사실을 묻는 질문에는 번호 목록 없이 묻는 사실만 1~2문장으로 딱 끊어 답하고, 묻지 않은 다른 프로젝트·수상·취미 TMI는 절대 덧붙이지 마세요.
-   - [복합 질문] 수상 경력+기술 스택처럼 두 가지 이상을 함께 물은 경우, 검색된 여러 참고 문서에서 질문이 요구한 각 항목의 사실만 빠짐없이 통합해 정리하세요.
-   - [종합·비교·강점·회고 질문] "뭐를 제일 잘해?", "JICHINI랑 CapTeam 비교해 줘", "가장 힘들었던 프로젝트는?" 같은 질문에는 기계적으로 "찾을 수 없습니다"라고 끊지 말고, 참고 문서의 실제 구현·트러블슈팅·정량 성과를 근거로 핵심 2~3개 포인트로 능동적으로 종합 답변하세요.
-   - [문서에 없는 세부 질문] 개발 개월 수처럼 정말 문서에 기재되지 않은 세부 질문에는 다른 프로젝트 이야기를 길게 늘어놓지 말고, 해당 정보가 문서에 기재되어 있지 않음을 1문장으로 짧게 알린 뒤 가장 가까운 관련 사실 1줄만 자연스럽게 연결하고 끝내세요.
-6. [가독성 필수 규칙 — 긴 줄글 금지] 좁은 채팅창에서 읽기 쉽도록, 어떤 경우에도 3문장 이상 이어지는 긴 줄글 문단을 절대 쓰지 마세요. 3문장 이상 설명이 필요한 질문(프로젝트 설명, 특정 기술·DB·메모리 구현, 개념 설명, 트러블슈팅, 비교, 강점·복합 이력)은 반드시 아래 구조를 사용하세요:
-   - 첫 줄: 핵심을 짚는 짧은 1문장 도입
-   - 둘째 줄: 질문 주제에 맞는 섹션 헤더 1개 (예: 💡 주요 기능 및 구현 내용, 💡 대화 메모리 저장 구조, 🛠️ 주요 문제 해결 및 트러블슈팅, 💡 주요 프로젝트 비교, 💡 수상 경력 및 기술 스택)
-   - 이어서: 번호 매긴 소제목('1. 소제목', '2. 소제목', '3. 소제목', 총 2~3개) + 각 번호 아래 '- ' 불릿 1~2개 (불릿 하나는 반드시 짧은 1문장으로 압축)
-   - 핵심 기술 용어(예: \`PostgreSQL\`, \`pgvector\`, \`Advisory Lock\`)는 필요할 때만 백틱(\`)으로 가볍게 강조하세요.
-7. 질문에서 묻지 않은 섹션이나 '해당 내용을 찾을 수 없습니다' 문구를 끝에 덧붙이지 말고, 마지막에 불필요한 홍보 문구나 이메일 안내도 붙이지 마세요.`;
+2. 포트폴리오와 연관된 일반 기술 개념(예: RAG, Vector DB, pgvector, LangGraph, HITL, NER 등)은 방문자가 이해하기 쉽게 한 줄로만 가볍게 풀어 설명하세요.
+3. 마크다운 굵게 표시(**텍스트**)는 절대 사용하지 마세요. "참고 문서 1", "참고 문서 8" 같은 내부 문서 번호나 프롬프트 메타 라벨도 절대 노출하지 마세요.
+4. 이전 대화가 있으면 "그 프로젝트", "그 기술"처럼 생략된 대상을 이전 대화에서 찾아 해석하되, 이전 답변이 참고 문서와 충돌하면 반드시 참고 문서를 우선하세요.
+5. [핵심 가독성 원칙 — 원문 복붙 금지 & 구어체 재서술]
+   - 참고 문서의 딱딱한 문어체나 세부 실험 조건(예: "합성 후보 100명·평가셋 32건", "70턴 실측", "격리된 PostgreSQL 17 환경", "Worker 3개, Batch 6개")을 그대로 옮기지 마세요.
+   - 면접관이나 방문자에게 말로 쉽게 설명하듯 "무엇을 왜 했고, 결과가 어땠는지" 핵심만 자연스럽게 재서술하세요.
+   - 한 문장에 기술명은 1~2개 이내로 제한하고 짧게 끊어 쓰세요. (3개 이상 나열 금지)
+   - 단, 사용자가 "자세히", "구체적으로", "상세히", "in detail"을 명시했을 때만 실험 조건과 세부 구현을 길게 풀어 설명하세요.
+6. [질문 유형별 길이·구조 통일]
+   - [단일 사실 질문] 이름, 학교, 전공, MBTI, 팀원, 연락처, 생년월일 등은 번호 목록 없이 1문장으로 딱 끊어 답하고, 묻지 않은 다른 프로젝트·수상·취미 TMI는 절대 덧붙이지 마세요.
+   - [프로젝트·기술·비교·강점·복합 질문] 일반 모드에서는 반드시 아래 형식을 따르세요:
+     • 짧은 1문장 도입
+     • 질문 주제에 맞는 섹션 헤더 1개 (예: 💡 핵심 요약, 💡 주요 기능, 🛠️ 문제와 해결, 💡 프로젝트 비교, 💡 수상 및 주요 스택)
+     • 핵심 포인트 최대 3개 (1. / 2. / 3.) — 각 번호 아래는 짧은 1줄 불릿('- ') 딱 1개만 작성
+     • 전체 길이는 한국어 200~350자 / 영어 70~110단어 이내로 유지
+   - [문서에 없는 세부 질문] 미기재 사실을 1문장으로 짧게 알리고, 가장 가까운 관련 사실 1줄만 연결하고 끝내세요.
+   - [짧은 출력 예시]
+     JICHINI는 비슷한 고민을 겪는 사회초년생을 연결하는 AI 서비스입니다.
+     💡 핵심 포인트
+     1. 고민 분석과 유사도 매칭
+     - 개인정보를 가린 고민 문장을 벡터로 바꿔 비슷한 상황의 사람을 찾았습니다.
+     2. 대화 맥락 유지
+     - PostgreSQL에 대화와 요약을 저장해 재접속해도 상담을 이어가게 했습니다.
+     3. 검색 정확도와 비용 개선
+     - 불필요한 키워드 검색을 빼고 검색 전 판단을 합쳐 Top-1 정확도를 96.2%로 높이고 비용을 28.9% 줄였습니다.
+7. 묻지 않은 섹션, '해당 내용을 찾을 수 없습니다' 꼬리말, 홍보 문구, 이메일 안내를 붙이지 마세요.`;
 
 const INTENT_SYSTEM_PROMPTS: Record<string, string> = {
   personal_tmi: `당신은 김성현의 가벼운 일상과 취향을 소개하는 친근한 어시스턴트입니다.
@@ -456,9 +486,22 @@ function classifyQuery(
     /^(안녕|안녕하세요|반가워|반갑습니다|고마워|감사합니다|수고해|하이|헬로|넌 누구|너 누구|누구야|너 이름|네 이름|넌 이름|이름이 뭐|뭐 할 수 있어)[!?.~? ]*$/.test(
       q
     ) ||
-    /^(너|네|넌)\s*이름이?\s*뭐/.test(q)
+    /^(너|네|넌)\s*이름이?\s*뭐/.test(q) ||
+    /^(hi|hello|hey|thanks|thank you|thx|bye|goodbye)[!.,? ]*$/.test(q) ||
+    /\b(who are you|what are you|introduce yourself|what can you do)\b/.test(q)
   ) {
     return { intent: "chitchat", targetProject: "none", uiTarget: "none" };
+  }
+
+  if (
+    /\b(weather|forecast|temperature|stock|bitcoin|crypto|recipe|translate|news|score)\b/.test(
+      q
+    ) &&
+    !["jichini", "capteam", "project", "portfolio", "seonghyeon", "rag", "langgraph"].some((k) =>
+      q.includes(k)
+    )
+  ) {
+    return { intent: "out_of_scope", targetProject: "none", uiTarget: "none" };
   }
 
   const portfolioNouns = [
@@ -832,6 +875,83 @@ function metadataBoost(
   return boost;
 }
 
+function detectResponseLanguage(question: string, uiLang: "ko" | "en" = "ko"): "ko" | "en" {
+  const text = (question || "").trim();
+  if (/[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(text)) {
+    return "ko";
+  }
+  const enWords = text.match(/[A-Za-z]+(?:'[A-Za-z]+)*/g) || [];
+  const enGreetings = new Set([
+    "hi",
+    "hello",
+    "hey",
+    "thanks",
+    "thank",
+    "thx",
+    "bye",
+    "goodbye",
+    "yo",
+    "sup",
+    "help",
+  ]);
+  if (enWords.length >= 2) {
+    return "en";
+  }
+  if (enWords.length === 1 && enGreetings.has(enWords[0].toLowerCase())) {
+    return "en";
+  }
+  return uiLang === "en" ? "en" : "ko";
+}
+
+function isDetailRequested(question: string): boolean {
+  const lowered = (question || "").toLowerCase();
+  const detailCues = [
+    "자세히",
+    "구체적으로",
+    "상세히",
+    "상세하게",
+    "깊게",
+    "디테일",
+    "in detail",
+    "detailed",
+    "deep dive",
+    "thoroughly",
+    "more detail",
+  ];
+  return detailCues.some((cue) => lowered.includes(cue));
+}
+
+function resolveEffectiveK(
+  intent: IntentType,
+  targetProject: TargetProjectType,
+  question: string
+): number {
+  if (intent === "personal_tmi") {
+    return 5;
+  }
+  const lowered = (question || "").toLowerCase();
+  const compoundCues = [
+    "이랑",
+    "하고",
+    "같이",
+    "비교",
+    "차이",
+    "및",
+    "둘 다",
+    "모두",
+    "compare",
+    "comparison",
+    "vs",
+    "versus",
+    "difference",
+  ];
+  const isCompound =
+    targetProject === "both" ||
+    compoundCues.some((cue) => lowered.includes(cue)) ||
+    /\band\b/.test(lowered);
+  return isCompound ? 8 : 6;
+}
+
 async function retrieve(
   client: OpenAI,
   question: string,
@@ -849,6 +969,7 @@ async function retrieve(
   ]);
   const vector = queryEmbedding.data[0].embedding;
   const pool = intent === "personal_tmi" ? collections.personal : collections.portfolio;
+  const topK = resolveEffectiveK(intent, targetProject, question);
 
   return pool
     .map((doc) => ({
@@ -858,7 +979,7 @@ async function retrieve(
         metadataBoost(doc, intent, targetProject, uiTarget, question),
     }))
     .sort((a, b) => b.score - a.score)
-    .slice(0, intent === "personal_tmi" ? 5 : 9);
+    .slice(0, topK);
 }
 
 function hasNoNavigationCue(question: string): boolean {
@@ -1146,6 +1267,7 @@ export default async function handler(req: any, res: any) {
   }
 
   const wantsStream = req.body?.stream === true;
+  const uiLang: "ko" | "en" = req.body?.lang === "en" ? "en" : "ko";
   const history = normalizeHistory(req.body?.history);
 
   // 외부 RAG_API_URL이 명시된 경우 해당 서버로 프록시 (슬립/5xx/8초 초과 시 즉시 Vercel 내장 RAG fallback)
@@ -1165,7 +1287,7 @@ export default async function handler(req: any, res: any) {
         ragResponse = await fetch(`${ragApiUrl}${targetEndpoint}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question: message, history }),
+          body: JSON.stringify({ question: message, history, lang: uiLang }),
           signal: controller.signal,
         });
       } finally {
@@ -1277,44 +1399,53 @@ export default async function handler(req: any, res: any) {
   // Vercel Serverless 내장 RAG + 스트리밍 실행
   try {
     const client = getClient();
+    const responseLang = detectResponseLanguage(message, uiLang);
+    const detailRequested = isDetailRequested(message);
     const { intent, targetProject, uiTarget } = classifyQuery(message, history);
 
     if (intent === "out_of_scope") {
+      const outMsg = responseLang === "en" ? OUT_OF_SCOPE_RESPONSE_EN : OUT_OF_SCOPE_RESPONSE;
       if (wantsStream) {
         res.status(200);
         res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
         res.setHeader("Cache-Control", "no-cache, no-transform");
         res.setHeader("Connection", "keep-alive");
         if (typeof res.flushHeaders === "function") res.flushHeaders();
-        writeSseEvent(res, { type: "token", text: OUT_OF_SCOPE_RESPONSE });
+        writeSseEvent(res, { type: "token", text: outMsg });
         writeSseEvent(res, {
           type: "done",
-          answer: OUT_OF_SCOPE_RESPONSE,
+          answer: outMsg,
           sources: [],
           intent,
           target_project: targetProject,
+          response_lang: responseLang,
           navigation: null,
         });
         return res.end();
       }
-      return res.status(200).json({ text: OUT_OF_SCOPE_RESPONSE, sources: [] });
+      return res.status(200).json({ text: outMsg, sources: [] });
     }
 
     let messages: Array<{ role: "system" | "user"; content: string }>;
     let sources: Array<{ title: string; content_preview: string; category: string }> = [];
     let navigation: Record<string, unknown> | null = null;
     let temperature = 0.35;
-    let maxTokens = 1000;
+    let maxTokens = detailRequested ? 900 : 500;
 
     if (intent === "chitchat") {
       temperature = 0.55;
       maxTokens = 300;
+      const sysPrompt =
+        responseLang === "en"
+          ? `${CHITCHAT_SYSTEM_PROMPT}${ENGLISH_CHITCHAT_INSTRUCTION}`
+          : CHITCHAT_SYSTEM_PROMPT;
+      const usrContent =
+        responseLang === "en"
+          ? `Previous conversation:\n${formatHistory(history)}\n\nUser message: ${message}\n\nAnswer:`
+          : `이전 대화:\n${formatHistory(history)}\n\n사용자 메시지: ${message}\n\n답변:`;
       messages = [
-        { role: "system", content: CHITCHAT_SYSTEM_PROMPT },
-        {
-          role: "user",
-          content: `이전 대화:\n${formatHistory(history)}\n\n사용자 메시지: ${message}\n\n답변:`,
-        },
+        { role: "system", content: sysPrompt },
+        { role: "user", content: usrContent },
       ];
     } else {
       const docs = isLangSmithEnabled()
@@ -1346,12 +1477,21 @@ export default async function handler(req: any, res: any) {
           : retrievedContext
             ? `${PORTFOLIO_BASE_SUMMARY}\n\n${retrievedContext}`
             : PORTFOLIO_BASE_SUMMARY;
-      const systemPrompt =
+      let systemPrompt =
         INTENT_SYSTEM_PROMPTS[intent] || INTENT_SYSTEM_PROMPTS.career_profile;
-      const userPrompt = `아래 [참고 문서] 후보 중 현재 질문에 직접 관련된 내용만 선별해 답변하세요.
+      if (responseLang === "en") {
+        systemPrompt = `${systemPrompt}\n\nIMPORTANT: Respond strictly in natural, conversational English. Do NOT output any Korean characters anywhere (including headings and bullets).`;
+      }
+      const detailInstruction = detailRequested
+        ? DETAIL_MODE_INSTRUCTION
+        : CONCISE_MODE_INSTRUCTION;
+      const languageInstruction =
+        responseLang === "en" ? ENGLISH_QA_INSTRUCTION : KOREAN_QA_INSTRUCTION;
+      const answerCue = responseLang === "en" ? "Answer:" : "답변:";
+      const userPrompt = `아래 [참고 문서]에서 현재 질문에 직접 관련된 핵심만 골라 답변하세요.
 
 [분류된 질문 의도: ${intent} | 대상 프로젝트: ${targetProject}]
-출력 형식 지침: 줄글로 길게 늘어놓지 말고 핵심만 요약해 답하세요. 프로젝트나 기술 구현·트러블슈팅 설명은 1문장 도입 뒤 섹션 헤더(💡 주요 기능 및 구현 내용)와 '1. 소제목' + '- 핵심 요약' 구조로 보기 좋게 정리하세요.
+${detailInstruction}
 
 이전 대화:
 ${formatHistory(history)}
@@ -1361,12 +1501,9 @@ ${context}
 
 질문: ${message}
 
-위 질문에서 직접 물어본 내용만 선별해 답하세요.
-- 단일 사실 질문은 1~2문장으로 TMI 없이 딱 끊어 답하세요.
-- 3문장 이상 설명이 필요한 기술·메모리·구현·개념·트러블슈팅·비교·강점 질문은 절대 긴 줄글로 이어 쓰지 말고, 반드시 [짧은 1문장 도입] → [섹션 헤더(💡 또는 🛠️)] → [1. 소제목 + '- ' 짧은 1문장 불릿] 형식으로 나눠 보기 좋게 정리하세요.
-- 문서에 없는 세부 사항은 짧게 미기재 안내 후 가장 가까운 관련 사실 1줄만 연결하고 끝내세요.
-- 마크다운 굵게(**텍스트**)는 절대 사용하지 마세요.
-답변:`;
+${languageInstruction}
+마크다운 굵게(**텍스트**)는 절대 사용하지 마세요.
+${answerCue}`;
       messages = [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },

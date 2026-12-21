@@ -521,6 +521,7 @@ export function ChatPanel({
         body: JSON.stringify({
           message: textToSend,
           history: historyPayload,
+          lang,
           stream: true,
         }),
       });
