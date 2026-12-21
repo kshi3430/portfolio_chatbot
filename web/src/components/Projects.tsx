@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { PortfolioNavigation, Project } from "../types";
+import { Language, useLanguage } from "../i18n";
 import { ExternalLink, Github, MoveRight, X } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 
-const PROJECTS_DATA: Project[] = [
+const PROJECTS_DATA_BY_LANG: Record<Language, Project[]> = {
+  ko: [
   {
     id: "capteam",
     title: "CapTeam",
@@ -92,7 +94,163 @@ const PROJECTS_DATA: Project[] = [
     gridSpan: "medium",
     githubUrl: "https://github.com/JICHINI/ai",
   },
-];
+  ],
+  en: [
+    {
+      id: "capteam",
+      title: "CapTeam",
+      description: "An AI-powered capstone management platform that evaluates student skills and forms balanced, verifiable project teams",
+      period: "2026 Spring Capstone Project",
+      role: "AI · AI Backend",
+      team: [
+        "Seonghyeon Kim — AI, AI Backend",
+        "Jinwook Park — Backend, Deployment",
+        "Jaewon Heo — Frontend",
+        "Wonwoo Yang — Backend",
+        "Chaemin Yoo — AI",
+      ],
+      motivation: "In capstone courses, students struggle to find teammates while instructors spend substantial time forming teams and tracking progress. CapTeam was built to unify AI-driven automatic team formation and end-to-end capstone management in a single service.",
+      development: [
+        {
+          title: "Survey & Data Schema Design",
+          matchKey: "Dataset 설계",
+          details: [
+            "Designed a survey schema capturing preferred roles, tech stack, implemented features and logic, teammate preferences, leadership preference, personality, and working style so AI can assess capabilities accurately.",
+            "Structured student analysis outputs to feed directly into the team-matching pipeline and defined the matching output schema accordingly.",
+          ],
+        },
+        {
+          title: "Structured Output",
+          matchKey: "Structured Output",
+          details: [
+            "Applied Pydantic-based structured outputs to enforce consistent schemas for both student evaluations and team-matching results.",
+            "Extracted evidence keywords from student experience descriptions and passed them into LLM prompts as grounding signals reflected in the final output.",
+          ],
+        },
+        {
+          title: "LangGraph Workflow",
+          matchKey: "LangGraph Workflow",
+          details: [
+            "Built a Reflection Loop that generates initial teams from student profiles, iteratively refines issues via LLM, and emits only validated results.",
+            "Orchestrated the workflow (Team Generation → LLM Refinement → Algorithmic Validation → LLM Validation → Final Save) to improve output reliability.",
+          ],
+        },
+        {
+          title: "FastAPI Result-Serving API",
+          matchKey: "Backend Framework",
+          details: [
+            "Implemented FastAPI endpoints to serve AI team-matching results.",
+            "Stored analysis and matching outputs as JSON and transformed them for the web UI, returning per-member strengths, roles, proficiency tiers, and tech stack scores.",
+          ],
+        },
+      ],
+      troubleshooting: [
+        {
+          title: "Non-deterministic & Overestimated Student Scores",
+          matchKey: "학생 분석 결과의 랜덤성과 과대평가",
+          problem: "LLM-based skill evaluations varied across runs and frequently overestimated tutorial-level experience as strong proficiency.",
+          solution: "Set temperature to 0 and added post-processing calibration. Extracted frequencies of 'basic implementation' vs. 'hands-on execution' keywords into prompts, required concrete hands-on evidence for the 'Intermediate' tier or higher, and capped tech scores at 7/10 for 'Intermediate' and 4/10 for 'Beginner' tiers.",
+        },
+        {
+          title: "Max-Iteration Loops During LLM Team Refinement",
+          matchKey: "LLM 팀 수정의 최대 횟수 반복",
+          problem: "Treating unmet teammate preferences as hard errors pushed refinement loops to the maximum retry count, spiking latency and cost while unnecessarily altering valid teams.",
+          solution: "Separated missing/duplicate students and team-size violations as 'hard errors' while downgrading preference mismatches to 'soft warnings'. Logged iteration history to prevent repeating identical edits and added automatic fallback to a rule-based algorithm after max retries.",
+        },
+        {
+          title: "Context Overflow & Long Processing Time",
+          matchKey: "컨텍스트 길이 초과와 긴 처리 시간",
+          problem: "Generating matching rationales, strengths, and weaknesses for every team in a single LLM request exceeded token limits and caused severe bottlenecks.",
+          solution: "Split generation by team and switched to parallel execution for independent tasks, bounded to 3 workers and batches of 6 to respect rate limits and timeouts.",
+          result: "Cut total processing time from 514.67s to 179.44s (335.23s saved), achieving a 2.87× speedup.",
+        },
+      ],
+      learnings: [
+        "Experiencing a Vercel frontend disruption under external traffic taught me to design authentication, access control, rate limiting, and server resilience from the start.",
+        "Even when using AI-generated code, understanding its architecture and runtime behavior is essential to debug production issues quickly.",
+      ],
+      tags: ["Python", "LangChain", "LangGraph", "FastAPI", "Pydantic"],
+      highlight: "2.87× faster",
+      gridSpan: "large",
+      githubUrl: "https://github.com/CapTeam-gao",
+    },
+    {
+      id: "jichini",
+      title: "JICHINI",
+      description: "An AI-powered peer connection service for early-career workers that clarifies personal concerns and matches people with similar experiences",
+      period: "2025 Winter Break Project",
+      role: "AI · AI Backend",
+      team: [
+        "Seonghyeon Kim — AI, AI Backend",
+        "Jinwook Park — Backend, Deployment",
+        "Jaewon Heo — Frontend",
+      ],
+      motivation: "Young professionals relocating for work often face workplace stress, interpersonal challenges, and loneliness without a safe space to share them. JICHINI uses AI to analyze concerns and connect users with peers going through similar situations for empathy and support.",
+      development: [
+        {
+          title: "Jev Intent Routing & LangGraph Branching",
+          matchKey: "Jev 기반 입력 판단 및 LangGraph 응답 분기",
+          details: [
+            "Integrated TypeSafe Jev to classify user intent, match requests, information sufficiency, and confirmation responses in a single request using current input and conversation context.",
+            "Designed a counseling-first LangGraph flow that responds empathetically once a concern is clear, asks for user confirmation before matching (HITL), and branches into peer matching, continued counseling, past-concern recall, or pagination ('show more').",
+            "Prompted gentle follow-up questions when details are sparse instead of triggering premature matches.",
+          ],
+        },
+        {
+          title: "pgvector-Based Similar User Matching",
+          matchKey: "pgvector 기반 유사 사용자 매칭",
+          details: [
+            "Decoupled raw concern text from search data: real user IDs and raw text stay internal in PostgreSQL/pgvector, while match results expose only random recommendation IDs, region, and public topic summaries.",
+            "Redacted PII locally using Korean NER (KoELECTRA) and regex before embedding de-identified situations with Upstage Solar Embedding 1 Large; external API calls are blocked if de-identification fails.",
+            "Ran region-filtered cosine similarity searches over cached de-identified text, added distance-based notices when close matches are scarce, and preserved initial ranking on 'show more' while filtering out edited or deleted entries.",
+          ],
+        },
+        {
+          title: "Persistent PostgreSQL Conversation Memory",
+          matchKey: "PostgreSQL 영속 대화 메모리",
+          details: [
+            "Persisted chat history, active concern summaries, and pending HITL states in PostgreSQL so conversations survive restarts and reconnects; used PostgreSQL Advisory Locks to serialize rapid consecutive requests per user.",
+            "Loaded recent turns up to a 5,000-token window (minimum 2 turns) and logged other users' recommended concerns as a short system note ('recommended similar users') so the model never confuses them with the user's own story.",
+            "Maintained de-identified cumulative context (people, events, emotions, situation, desired help), auto-compressing summaries down to 600 tokens whenever they exceed 1,000 tokens.",
+            "Enabled logged-in users to archive up to 30 past concerns: for ≤10 archived items, recall queries the DB directly; beyond 10, it narrows candidates via pgvector top-5 similarity search.",
+          ],
+        },
+        {
+          title: "Transactional Vector & Account API",
+          matchKey: "Backend Framework",
+          details: [
+            "Built APIs to create, update, and delete concern records and vectors in PostgreSQL/pgvector across signup, profile updates, and account deletion.",
+            "Rotated recommendation IDs on edit and purged raw text, vectors, and conversation memory atomically within a single transaction on deletion.",
+          ],
+        },
+      ],
+      troubleshooting: [
+        {
+          title: "Clarifying Vague Concerns & Reducing Classification Calls",
+          matchKey: "모호한 고민 구체화와 판단 호출 줄이기",
+          problem: "Inputs like 'I just feel stressed lately' were classified as concerns by the LLM yet lacked enough detail to match meaningfully. Adding a separate specificity-scoring step introduced sequential LLM calls, increasing both latency and API cost.",
+          solution: "Adopted TypeSafe Jev to evaluate intent and matching readiness in a single call using both the current message and prior context. LangGraph branches directly to PostgreSQL vector search when sufficient, follow-up questioning when vague, or cached pagination on 'show more'.",
+          result: "Merging two decisions into one Jev call reduced end-to-end p95 latency by 44.4% (3,212ms → 1,784ms) and cut projected 1,000-turn API cost by 28.9% based on 70-turn before/after measurements (Solar Pro 4, Upstage Embeddings, and Jev).",
+        },
+        {
+          title: "Optimizing Similar-User Retrieval Strategy",
+          matchKey: "유사 사용자 검색 방식 개선",
+          problem: "Adding keyword search (BM25 + rules) via RRF or a local Cross-Encoder reranker was expected to boost accuracy, but colloquial paraphrases ('Saturday/Sunday' vs. 'weekend') pushed true matches down to 84.6% (22/26) on a 100-candidate / 32-query evaluation set. The local Cross-Encoder scored 39/57 vs. 47/57 for dense-only while adding CPU latency (p50 950ms), and naive hybrid search produced false matches on chitchat.",
+          solution: "Removed keyword RRF and the reranker from default retrieval, settling on dense-only vector search over de-identified concern summaries gated by TypeSafe Jev intent and sufficiency checks so chitchat and vague turns never hit search.",
+          result: "In an isolated PostgreSQL 17 + pgvector benchmark (100 synthetic candidates, 32 eval queries, with live Jev, Upstage, local NER, and local BGE), this eliminated false matches and unnecessary latency while raising Top-1 retrieval accuracy from 84.6% to 96.2% (+11.6 pp).",
+        },
+      ],
+      learnings: [
+        "Skipping detailed requirement specs upfront led teammates to interpret features differently, causing rework and redesigns after implementation.",
+        "Defining feature behavior clearly and aligning on a shared understanding before coding saves significant effort later.",
+      ],
+      tags: ["Python", "LangChain", "LangGraph", "TypeSafe Jev", "PostgreSQL", "pgvector", "FastAPI"],
+      highlight: "96.2% Top-1 · -44.4% p95",
+      gridSpan: "medium",
+      githubUrl: "https://github.com/JICHINI/ai",
+    },
+  ],
+};
 
 
 export function Projects({
@@ -102,7 +260,12 @@ export function Projects({
   navigation?: { nav: PortfolioNavigation; nonce: number } | null;
   isChatOpen?: boolean;
 }) {
-  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const { lang, isEn } = useLanguage();
+  const projectsData = PROJECTS_DATA_BY_LANG[lang];
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
+  const selectedProject = selectedProjectId
+    ? projectsData.find((p) => p.id === selectedProjectId) ?? null
+    : null;
   const modalBodyRef = useRef<HTMLDivElement | null>(null);
   const highlightedCard =
     navigation?.nav.section === "projects" ? navigation.nav.highlightText || null : null;
@@ -114,15 +277,15 @@ export function Projects({
   useEffect(() => {
     if (!navigation) return;
     if (navigation.nav.section !== "projects") {
-      setSelectedProject(null);
+      setSelectedProjectId(null);
       return;
     }
     const { projectId, modalSection, highlightText } = navigation.nav;
     if (!projectId) return;
 
-    const matched = PROJECTS_DATA.find((p) => p.id === projectId);
+    const matched = projectsData.find((p) => p.id === projectId);
     if (!matched) return;
-    setSelectedProject(matched);
+    setSelectedProjectId(matched.id);
 
     const timer = window.setTimeout(() => {
       const container = modalBodyRef.current;
@@ -145,7 +308,7 @@ export function Projects({
     }, 260);
 
     return () => window.clearTimeout(timer);
-  }, [navigation]);
+  }, [navigation, projectsData]);
 
   useEffect(() => {
     if (!selectedProject) return;
@@ -155,7 +318,7 @@ export function Projects({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setSelectedProject(null);
+        setSelectedProjectId(null);
       }
     };
 
@@ -186,11 +349,13 @@ export function Projects({
       <div>
         <div className="mb-14 md:mb-16">
           <div className="font-mono text-xs text-primary-emerald [:is(.light)_&]:text-violet-600 tracking-widest uppercase mb-2">FEATURED PROJECTS</div>
-          <h3 className="font-display text-3xl font-bold tracking-tight text-on-surface">Project</h3>
+          <h3 className="font-display text-3xl font-bold tracking-tight text-on-surface">
+            {isEn ? "Projects" : "Project"}
+          </h3>
         </div>
 
         <div className="grid grid-cols-1 gap-9 md:gap-12">
-          {PROJECTS_DATA.map((project, idx) => {
+          {projectsData.map((project, idx) => {
             const isCapTeam = project.id === "capteam";
             const lightAccent = isCapTeam
               ? {
@@ -216,8 +381,12 @@ export function Projects({
                 whileTap={{ scale: 0.99, transition: { duration: 0.1 } }}
                 viewport={{ once: true, amount: "some" }}
                 transition={{ delay: idx * 0.08, duration: 0.4 }}
-                onClick={() => setSelectedProject(project)}
-                aria-label={`${project.title} 프로젝트 상세 보기`}
+                onClick={() => setSelectedProjectId(project.id)}
+                aria-label={
+                  isEn
+                    ? `View ${project.title} project details`
+                    : `${project.title} 프로젝트 상세 보기`
+                }
                 className="text-left glass-card project-card-interactive rounded-3xl p-8 sm:p-10 md:p-12 min-h-[300px] flex flex-col justify-between group overflow-hidden relative cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-emerald/70 [:is(.light)_&]:focus-visible:ring-[#111827]/40"
               >
                 <div className={`pointer-events-none absolute inset-0 bg-gradient-to-br from-primary-emerald/0 via-primary-emerald/0 to-primary-emerald/10 ${lightAccent.glowBg} opacity-0 group-hover:opacity-100 transition-opacity duration-300`} />
@@ -258,7 +427,7 @@ export function Projects({
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  onClick={() => setSelectedProject(null)}
+                  onClick={() => setSelectedProjectId(null)}
                   className="absolute inset-0 modal-backdrop"
                 />
                 <motion.div
@@ -295,8 +464,8 @@ export function Projects({
                       </div>
 
                       <button
-                        onClick={() => setSelectedProject(null)}
-                        aria-label="닫기"
+                        onClick={() => setSelectedProjectId(null)}
+                        aria-label={isEn ? "Close" : "닫기"}
                         className="w-9 h-9 rounded-full bg-surface-high/80 [:is(.light)_&]:bg-[#F9FAFB] hover:bg-surface-high [:is(.light)_&]:hover:bg-[#F3F4F6] border border-on-surface/10 [:is(.light)_&]:border-[#E5E7EB] flex items-center justify-center text-on-surface cursor-pointer shrink-0 transition-colors"
                       >
                         <X className="w-4 h-4" />
@@ -306,10 +475,12 @@ export function Projects({
                     {/* Quick Section Navigation */}
                     <div className="flex flex-wrap items-center gap-2">
                       {[
-                        { id: "modal-overview", label: "01 개요 & 동기" },
-                        { id: "modal-build", label: "02 개발 내용" },
-                        { id: "modal-troubleshooting", label: "03 문제와 해결" },
-                        ...(selectedProject.learnings ? [{ id: "modal-learned", label: "04 배운 점" }] : []),
+                        { id: "modal-overview", label: isEn ? "01 Overview & Why" : "01 개요 & 동기" },
+                        { id: "modal-build", label: isEn ? "02 Build" : "02 개발 내용" },
+                        { id: "modal-troubleshooting", label: isEn ? "03 Troubleshooting" : "03 문제와 해결" },
+                        ...(selectedProject.learnings
+                          ? [{ id: "modal-learned", label: isEn ? "04 Takeaways" : "04 배운 점" }]
+                          : []),
                       ].map(tab => (
                         <button
                           key={tab.id}
@@ -333,7 +504,9 @@ export function Projects({
                         </p>
                         <div className="modal-card rounded-2xl p-6">
                           <div className="font-mono text-xs text-primary-emerald [:is(.light)_&]:text-indigo-600 tracking-widest mb-2">01 · WHY</div>
-                          <h4 className="font-display text-lg font-bold mb-3 text-on-surface">개발 동기</h4>
+                          <h4 className="font-display text-lg font-bold mb-3 text-on-surface">
+                            {isEn ? "Motivation" : "개발 동기"}
+                          </h4>
                           <p className="text-on-surface/90 [:is(.light)_&]:text-[#374151] leading-7 text-sm md:text-[15px]">
                             {selectedProject.motivation}
                           </p>
@@ -388,7 +561,7 @@ export function Projects({
                               rel="noreferrer"
                               className="inline-flex items-center gap-2 bg-primary-emerald [:is(.light)_&]:bg-[#111827] text-void [:is(.light)_&]:text-white font-semibold text-xs px-3.5 py-2 rounded-xl"
                             >
-                              <ExternalLink className="w-3.5 h-3.5" /> 모델 보기
+                              <ExternalLink className="w-3.5 h-3.5" /> {isEn ? "View Model" : "모델 보기"}
                             </a>
                           </div>
                         )}
@@ -400,7 +573,9 @@ export function Projects({
                       <div className="flex items-end justify-between gap-4 mb-6">
                         <div>
                           <div className="font-mono text-xs text-primary-emerald [:is(.light)_&]:text-violet-600 tracking-widest mb-1.5">02 · BUILD</div>
-                          <h4 className="font-display text-2xl font-bold text-on-surface">개발 내용</h4>
+                          <h4 className="font-display text-2xl font-bold text-on-surface">
+                            {isEn ? "What I Built" : "개발 내용"}
+                          </h4>
                         </div>
                         <span className="font-mono text-xs text-on-surface-variant [:is(.light)_&]:text-[#71717A]">
                           {selectedProject.development.length} Modules
@@ -412,14 +587,15 @@ export function Projects({
                           const spanFull =
                             selectedProject.development.length % 2 === 1 &&
                             index === selectedProject.development.length - 1;
+                          const navKey = item.matchKey || item.title;
                           return (
                             <div
-                              key={item.title}
-                              data-nav-card={item.title}
+                              key={navKey}
+                              data-nav-card={navKey}
                               className={`modal-card rounded-2xl p-6 flex flex-col gap-4 transition-all duration-300 ${
                                 spanFull ? "md:col-span-2" : ""
                               } ${
-                                highlightedCard === item.title || highlightedSection === "modal-build"
+                                highlightedCard === navKey || highlightedSection === "modal-build"
                                   ? "nav-highlight-glow"
                                   : ""
                               }`}
@@ -454,7 +630,9 @@ export function Projects({
                           <div className="font-mono text-xs text-primary-emerald [:is(.light)_&]:text-orange-600 tracking-widest mb-1.5">
                             03 · TROUBLESHOOTING
                           </div>
-                          <h4 className="font-display text-2xl font-bold text-on-surface">문제와 해결</h4>
+                          <h4 className="font-display text-2xl font-bold text-on-surface">
+                            {isEn ? "Troubleshooting" : "문제와 해결"}
+                          </h4>
                         </div>
                         <span className="font-mono text-xs text-on-surface-variant [:is(.light)_&]:text-[#71717A]">
                           {selectedProject.troubleshooting.length} Cases
@@ -462,12 +640,14 @@ export function Projects({
                       </div>
 
                       <div className="space-y-6">
-                        {selectedProject.troubleshooting.map((item, idx) => (
+                        {selectedProject.troubleshooting.map((item, idx) => {
+                          const navKey = item.matchKey || item.title;
+                          return (
                           <div
-                            key={item.title}
-                            data-nav-card={item.title}
+                            key={navKey}
+                            data-nav-card={navKey}
                             className={`modal-card rounded-2xl p-6 md:p-7 space-y-5 transition-all duration-300 ${
-                              highlightedCard === item.title || highlightedSection === "modal-troubleshooting"
+                              highlightedCard === navKey || highlightedSection === "modal-troubleshooting"
                                 ? "nav-highlight-glow"
                                 : ""
                             }`}
@@ -504,7 +684,8 @@ export function Projects({
                               </div>
                             )}
                           </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </section>
 
@@ -515,7 +696,9 @@ export function Projects({
                           <div className="font-mono text-xs text-primary-emerald [:is(.light)_&]:text-emerald-600 tracking-widest mb-1.5">
                             04 · LEARNED
                           </div>
-                          <h4 className="font-display text-2xl font-bold text-on-surface">배운 점</h4>
+                          <h4 className="font-display text-2xl font-bold text-on-surface">
+                            {isEn ? "Key Takeaways" : "배운 점"}
+                          </h4>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           {selectedProject.learnings.map(item => (

@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { ChatMessage, ChatSource, PortfolioNavigation } from "../types";
+import { Language, useLanguage } from "../i18n";
 import { Send, Bot, User, AlertCircle, RefreshCw, X, MapPin, ChevronRight, FileText } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 
@@ -7,10 +8,15 @@ const CHAT_HISTORY_STORAGE_KEY = "portfolio-chat-history";
 // 페이지가 열려 있는 동안 채팅창을 닫았다 다시 열 때만 대화를 유지하고, 새로고침/재접속 시에는 초기화합니다.
 let inMemoryMessages: ChatMessage[] | null = null;
 
+const WELCOME_TEXT: Record<Language, string> = {
+  ko: "안녕하세요! AI Engineer 김성현의 포트폴리오 어시스턴트입니다.\n궁금한 게 있다면 편하게 물어보세요.",
+  en: "Hi! I'm Seonghyeon Kim's AI portfolio assistant.\nFeel free to ask me anything about his projects, skills, or experience.",
+};
+
 const createWelcomeMessage = (): ChatMessage => ({
   id: "welcome",
   role: "model",
-  text: "안녕하세요! AI Engineer 김성현의 포트폴리오 어시스턴트입니다.\n궁금한 게 있다면 편하게 물어보세요.",
+  text: WELCOME_TEXT.ko,
   timestamp: new Date(),
 });
 
@@ -55,7 +61,29 @@ function renderInlineFormatting(text: string): React.ReactNode[] {
   return nodes;
 }
 
-function parseMessageBlocks(raw: string): MessageBlock[] {
+const NAV_LABEL_MAP_EN: Record<string, string> = {
+  "기술 스택": "Tech Stack",
+  "수상 경력": "Awards",
+  "대외활동 · 연수": "Activities",
+  "학력 및 활동": "Education",
+  "프로젝트 섹션": "Projects",
+  "개요 & 동기": "Overview & Why",
+  "팀 & 역할": "Team & Role",
+  "개발 내용": "What I Built",
+  "문제와 해결": "Troubleshooting",
+  "배운 점": "Key Takeaways",
+};
+
+function localizeNavLabel(label: string, isEn: boolean): string {
+  if (!isEn) return label;
+  let result = label;
+  for (const [ko, en] of Object.entries(NAV_LABEL_MAP_EN)) {
+    result = result.replaceAll(ko, en);
+  }
+  return result;
+}
+
+function parseMessageBlocks(raw: string, isEn = false): MessageBlock[] {
   // <details><summary>제목</summary>내용</details> 형태도 [토글: 제목]...[/토글]로 정규화합니다.
   const normalized = raw.replace(
     /<details>\s*<summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/gi,
@@ -73,7 +101,7 @@ function parseMessageBlocks(raw: string): MessageBlock[] {
       blocks.push({ type: "text", body: before });
     }
     const isClosed = match[0].includes("[/토글]");
-    const title = match[1].trim() || "자세히 보기";
+    const title = match[1].trim() || (isEn ? "View details" : "자세히 보기");
     const body = match[2].trim();
     blocks.push({ type: "toggle", title, body, isStreaming: !isClosed });
     lastIndex = toggleRegex.lastIndex;
@@ -286,10 +314,12 @@ function CollapsibleBlock({
   title,
   body,
   isStreaming = false,
+  isEn = false,
 }: {
   title: string;
   body: string;
   isStreaming?: boolean;
+  isEn?: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -310,7 +340,17 @@ function CollapsibleBlock({
           <span className="truncate">{stripBoldMarkers(title)}</span>
         </span>
         <span className="text-[11px] font-medium text-on-surface-variant/70 shrink-0">
-          {isStreaming ? "작성 중..." : isOpen ? "접기" : "펼치기"}
+          {isEn
+            ? isStreaming
+              ? "Generating..."
+              : isOpen
+                ? "Collapse"
+                : "Expand"
+            : isStreaming
+              ? "작성 중..."
+              : isOpen
+                ? "접기"
+                : "펼치기"}
         </span>
       </button>
       <AnimatePresence initial={false}>
@@ -332,8 +372,8 @@ function CollapsibleBlock({
   );
 }
 
-function RichMessageContent({ text }: { text: string }) {
-  const blocks = parseMessageBlocks(text);
+function RichMessageContent({ text, isEn = false }: { text: string; isEn?: boolean }) {
+  const blocks = parseMessageBlocks(text, isEn);
   return (
     <div className="space-y-2.5">
       {blocks.map((block, idx) => (
@@ -343,6 +383,7 @@ function RichMessageContent({ text }: { text: string }) {
               title={block.title}
               body={block.body}
               isStreaming={block.isStreaming}
+              isEn={isEn}
             />
           ) : (
             <FormattedTextBlock body={block.body} />
@@ -353,7 +394,7 @@ function RichMessageContent({ text }: { text: string }) {
   );
 }
 
-function SourcesToggle({ sources }: { sources: ChatSource[] }) {
+function SourcesToggle({ sources, isEn }: { sources: ChatSource[]; isEn: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -365,7 +406,11 @@ function SourcesToggle({ sources }: { sources: ChatSource[] }) {
         aria-expanded={isOpen}
       >
         <FileText className="w-3 h-3 text-primary-emerald shrink-0" />
-        <span>참고 문서 {sources.length}건</span>
+        <span>
+          {isEn
+            ? `${sources.length} ${sources.length === 1 ? "Source" : "Sources"}`
+            : `참고 문서 ${sources.length}건`}
+        </span>
         <ChevronRight
           className={`w-3 h-3 transition-transform duration-200 ${isOpen ? "rotate-90" : ""}`}
         />
@@ -420,6 +465,7 @@ export function ChatPanel({
   onClose?: () => void;
   onNavigate?: (nav: PortfolioNavigation) => void;
 }) {
+  const { lang, isEn } = useLanguage();
   const [messages, setMessages] = useState<ChatMessage[]>(() => getInitialMessages());
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -438,7 +484,10 @@ export function ChatPanel({
   const handleSendMessage = async (textToSend: string) => {
     if (!textToSend.trim() || isLoading) return;
 
-    const suppressAutoNavigate = /(넘어가지|이동하지|열지\s*마|화면\s*고정)/.test(textToSend);
+    const suppressAutoNavigate =
+      /(넘어가지|이동하지|열지\s*마|화면\s*고정|\b(?:don'?t|do not)\s+(?:navigate|scroll|open|move|jump)\b)/i.test(
+        textToSend
+      );
 
     setErrorMessage(null);
     const userMsg: ChatMessage = {
@@ -478,7 +527,12 @@ export function ChatPanel({
 
       if (!res.ok) {
         const errData = await res.json().catch(() => null);
-        throw new Error(errData?.error || "서버와의 통신에 실패했습니다. 다시 시도해 주세요.");
+        throw new Error(
+          errData?.error ||
+            (isEn
+              ? "Failed to connect to the server. Please try again."
+              : "서버와의 통신에 실패했습니다. 다시 시도해 주세요.")
+        );
       }
 
       const contentType = res.headers.get("content-type") || "";
@@ -554,7 +608,12 @@ export function ChatPanel({
               upsertModelMessage(finalText);
             }
           } else if (payload.type === "error") {
-            throw new Error(payload.error || "답변 생성 중 오류가 발생했습니다.");
+            throw new Error(
+              payload.error ||
+                (isEn
+                  ? "An error occurred while generating the response."
+                  : "답변 생성 중 오류가 발생했습니다.")
+            );
           }
         };
 
@@ -574,7 +633,11 @@ export function ChatPanel({
         }
 
         if (!hasAppendedModelMsg) {
-          upsertModelMessage("답변을 가져오는 도중 문제가 발생했습니다.");
+          upsertModelMessage(
+            isEn
+              ? "Something went wrong while fetching the response."
+              : "답변을 가져오는 도중 문제가 발생했습니다."
+          );
         }
       } else {
         const data = await res.json().catch(() => null);
@@ -584,7 +647,11 @@ export function ChatPanel({
         const modelMsg: ChatMessage = {
           id: `model-${Date.now()}`,
           role: "model",
-          text: data?.text || "답변을 가져오는 도중 문제가 발생했습니다.",
+          text:
+            data?.text ||
+            (isEn
+              ? "Something went wrong while fetching the response."
+              : "답변을 가져오는 도중 문제가 발생했습니다."),
           timestamp: new Date(),
         };
         setMessages((prev) => [...prev, modelMsg]);
@@ -630,6 +697,7 @@ export function ChatPanel({
       <div className="flex-1 overflow-y-auto p-5 space-y-4 scrollbar-thin [:is(.light)_&]:bg-white">
         {messages.map((msg) => {
           const isModel = msg.role === "model";
+          const displayText = msg.id === "welcome" ? WELCOME_TEXT[lang] : msg.text;
           return (
             <div
               key={msg.id}
@@ -641,7 +709,7 @@ export function ChatPanel({
 
               <div className={isModel ? "min-w-0 flex-1" : "min-w-0 flex flex-col items-end"}>
                 <div className={`rounded-2xl ${isModel ? "px-4 py-3.5 text-[14.5px] sm:text-[15px] leading-[1.75] tracking-[0.005em] bg-surface-base [:is(.light)_&]:bg-[#F9FAFB] border border-white/5 [:is(.light)_&]:border-[#E5E7EB] text-on-surface/90 [:is(.light)_&]:text-[#374151] font-normal overflow-hidden break-words [overflow-wrap:anywhere]" : "w-fit max-w-full rounded-tr-sm px-3.5 py-2.5 text-[14px] leading-[1.6] bg-[#111827] text-white font-sans font-normal whitespace-pre-wrap break-words shadow-xs"}`}>
-                  {isModel ? <RichMessageContent text={msg.text} /> : msg.text}
+                  {isModel ? <RichMessageContent text={displayText} isEn={isEn} /> : displayText}
                 </div>
                 {isModel && (msg.navLabel || (msg.sources && msg.sources.length > 0)) && (
                   <div className="flex flex-col items-start">
@@ -652,16 +720,20 @@ export function ChatPanel({
                         className="inline-flex items-center gap-1.5 mt-2 px-3 py-1 rounded-full bg-primary-emerald/10 [:is(.light)_&]:bg-indigo-50 hover:bg-primary-emerald/18 [:is(.light)_&]:hover:bg-indigo-100 border border-primary-emerald/25 [:is(.light)_&]:border-indigo-200 text-xs font-medium text-primary-emerald [:is(.light)_&]:text-indigo-700 transition-colors cursor-pointer"
                       >
                         <MapPin className="w-3 h-3 shrink-0" />
-                        <span>{msg.navLabel} 화면으로 이동</span>
+                        <span>
+                          {isEn
+                            ? `Go to ${localizeNavLabel(msg.navLabel, true)}`
+                            : `${msg.navLabel} 화면으로 이동`}
+                        </span>
                       </button>
                     )}
                     {msg.sources && msg.sources.length > 0 && (
-                      <SourcesToggle sources={msg.sources} />
+                      <SourcesToggle sources={msg.sources} isEn={isEn} />
                     )}
                   </div>
                 )}
                 <div className={`text-[11px] text-on-surface-variant/55 [:is(.light)_&]:text-[#71717A] mt-1.5 ${isModel ? "" : "text-right"}`}>
-                  {msg.timestamp.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                  {msg.timestamp.toLocaleTimeString(isEn ? "en-US" : "ko-KR", { hour: "2-digit", minute: "2-digit" })}
                 </div>
               </div>
             </div>
@@ -687,14 +759,16 @@ export function ChatPanel({
           <div className="bg-red-500/10 [:is(.light)_&]:bg-rose-50 border border-red-500/20 [:is(.light)_&]:border-rose-200 text-red-400 [:is(.light)_&]:text-rose-700 p-4 rounded-xl flex gap-3 text-xs">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <div className="flex-1">
-              <p className="font-semibold mb-1">통신 오류가 발생했습니다.</p>
+              <p className="font-semibold mb-1">
+                {isEn ? "Connection error" : "통신 오류가 발생했습니다."}
+              </p>
               <p className="text-red-400/80 [:is(.light)_&]:text-rose-600">{errorMessage}</p>
               <button
                 onClick={() => setErrorMessage(null)}
                 className="mt-2 text-primary-emerald [:is(.light)_&]:text-[#111827] hover:underline font-mono text-[10px] flex items-center gap-1 cursor-pointer"
               >
                 <RefreshCw className="w-3 h-3" />
-                창 닫기 및 재시도
+                {isEn ? "Dismiss and retry" : "창 닫기 및 재시도"}
               </button>
             </div>
           </div>
@@ -709,7 +783,15 @@ export function ChatPanel({
           type="text"
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
-          placeholder={isLoading ? "답변 대기 중..." : "궁금한 것을 물어보세요..."}
+          placeholder={
+            isLoading
+              ? isEn
+                ? "Waiting for response..."
+                : "답변 대기 중..."
+              : isEn
+                ? "Ask me anything..."
+                : "궁금한 것을 물어보세요..."
+          }
           disabled={isLoading}
           className="flex-1 bg-surface-low [:is(.light)_&]:bg-white border border-white/5 [:is(.light)_&]:border-[#E5E7EB] rounded-xl px-4 py-3 text-[14.5px] sm:text-[15px] text-on-surface placeholder:text-on-surface-variant/40 [:is(.light)_&]:placeholder:text-[#71717A] focus:outline-none focus:border-primary-emerald/40 [:is(.light)_&]:focus:border-[#111827] disabled:opacity-50"
         />

@@ -1,19 +1,21 @@
 import React from "react";
 import { motion } from "motion/react";
 import { UserRound, Mail, Github, GraduationCap } from "lucide-react";
+import { useLanguage } from "../i18n";
 
 export function Hero() {
+  const { isEn } = useLanguage();
   const stats = [
     {
-      label: "이름",
-      value: "김성현",
+      label: isEn ? "Name" : "이름",
+      value: isEn ? "Seonghyeon Kim" : "김성현",
       detail: "AI Engineer",
       icon: UserRound,
       lightIconClass: "[:is(.light)_&]:text-indigo-600",
       lightHoverClass: "[:is(.light)_&]:hover:border-indigo-200",
     },
     {
-      label: "이메일",
+      label: isEn ? "Email" : "이메일",
       value: "kshi3430@gmail.com",
       detail: "",
       icon: Mail,
@@ -31,9 +33,11 @@ export function Hero() {
       lightHoverClass: "[:is(.light)_&]:hover:border-violet-200",
     },
     {
-      label: "소속 · 전공",
-      value: "인공지능과",
-      detail: "경북소프트웨어마이스터고등학교",
+      label: isEn ? "School · Major" : "소속 · 전공",
+      value: isEn ? "Artificial Intelligence" : "인공지능과",
+      detail: isEn
+        ? "Gyeongbuk Software Meister High School"
+        : "경북소프트웨어마이스터고등학교",
       icon: GraduationCap,
       lightIconClass: "[:is(.light)_&]:text-emerald-600",
       lightHoverClass: "[:is(.light)_&]:hover:border-emerald-200",
@@ -54,7 +58,9 @@ export function Hero() {
             transition={{ duration: 0.65, delay: 0.05 }}
             className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-normal leading-[1.35] text-on-surface"
           >
-            안녕하세요, AI 엔지니어 김성현입니다.
+            {isEn
+              ? "Hi, I'm Seonghyeon Kim, an AI Engineer."
+              : "안녕하세요, AI 엔지니어 김성현입니다."}
           </motion.h2>
         </div>
 
@@ -67,10 +73,21 @@ export function Hero() {
               transition={{ duration: 0.7, delay: 0.12 }}
               className="font-display text-2xl sm:text-[26px] lg:text-[28px] font-semibold tracking-normal leading-[1.45] mb-6 text-on-surface/90 [:is(.light)_&]:text-[#0A0A0A]"
             >
-              한 줄로 소개할 수 있는 기능에도, <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary-emerald to-primary-glow [:is(.light)_&]:from-[#18181B] [:is(.light)_&]:via-[#3F3F46] [:is(.light)_&]:to-[#71717A]">
-                한 줄로 끝나지 않는 결정이 있습니다.
-              </span>
+              {isEn ? (
+                <>
+                  Even a one-line feature <br />
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary-emerald to-primary-glow [:is(.light)_&]:from-[#18181B] [:is(.light)_&]:via-[#3F3F46] [:is(.light)_&]:to-[#71717A]">
+                    rests on decisions that take far more than a line.
+                  </span>
+                </>
+              ) : (
+                <>
+                  한 줄로 소개할 수 있는 기능에도, <br />
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary-emerald to-primary-glow [:is(.light)_&]:from-[#18181B] [:is(.light)_&]:via-[#3F3F46] [:is(.light)_&]:to-[#71717A]">
+                    한 줄로 끝나지 않는 결정이 있습니다.
+                  </span>
+                </>
+              )}
             </motion.p>
 
             <motion.p
@@ -79,8 +96,9 @@ export function Hero() {
               transition={{ duration: 0.8, delay: 0.2 }}
               className="text-on-surface-variant [:is(.light)_&]:text-[#374151] text-base md:text-[17px] max-w-2xl leading-[1.9]"
             >
-              AI 기능을 만들 때는 모델에 어디까지 판단을 맡기고, 어느 지점에서 코드로 결과를 검증할지부터 고민합니다.
-              모델에 주는 정보와 검증 방식에 따라 응답의 정확도·일관성, 속도와 호출 비용이 어떻게 달라지는지 직접 확인하며 프로젝트에 맞는 구조를 찾아갑니다.
+              {isEn
+                ? "When building AI features, I start by deciding what to delegate to the model and where to verify results in code. I measure how context and validation choices affect accuracy, consistency, latency, and API cost to design the right architecture for each project."
+                : "AI 기능을 만들 때는 모델에 어디까지 판단을 맡기고, 어느 지점에서 코드로 결과를 검증할지부터 고민합니다. 모델에 주는 정보와 검증 방식에 따라 응답의 정확도·일관성, 속도와 호출 비용이 어떻게 달라지는지 직접 확인하며 프로젝트에 맞는 구조를 찾아갑니다."}
             </motion.p>
           </div>
 

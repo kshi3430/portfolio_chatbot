@@ -31,8 +31,8 @@ export interface Project {
   role: string;
   team: string[];
   motivation: string;
-  development: { title: string; details: string[] }[];
-  troubleshooting: { title: string; problem: string; solution: string; result?: string }[];
+  development: { title: string; matchKey?: string; details: string[] }[];
+  troubleshooting: { title: string; matchKey?: string; problem: string; solution: string; result?: string }[];
   learnings?: string[];
   tags: string[];
   highlight: string;

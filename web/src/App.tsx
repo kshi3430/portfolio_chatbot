@@ -6,10 +6,12 @@ import { Experience } from "./components/Experience";
 import { Skills } from "./components/Skills";
 import { ChatPanel } from "./components/ChatPanel";
 import { PortfolioNavigation } from "./types";
+import { useLanguage } from "./i18n";
 import { Bot, X } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 
 export default function App() {
+  const { isEn } = useLanguage();
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [hasOpenedChat, setHasOpenedChat] = useState(false);
   const [showTooltip, setShowTooltip] = useState(true);
@@ -81,14 +83,22 @@ export default function App() {
             <div className="glass-card rounded-3xl p-8 md:p-12 mb-10 flex flex-col md:flex-row md:items-end justify-between gap-8">
               <div>
                 <div className="font-mono text-xs text-primary-emerald [:is(.light)_&]:text-indigo-600 tracking-widest mb-4">LET'S CONNECT</div>
-                <h2 className="font-display text-3xl md:text-5xl font-bold mb-4 text-on-surface">함께 해결할 문제가 있나요?</h2>
-                <p className="text-on-surface-variant [:is(.light)_&]:text-[#374151] max-w-xl">작은 이야기라도 언제든 편하게 연락해 주세요.</p>
+                <h2 className="font-display text-3xl md:text-5xl font-bold mb-4 text-on-surface">
+                  {isEn ? "Have a problem worth solving together?" : "함께 해결할 문제가 있나요?"}
+                </h2>
+                <p className="text-on-surface-variant [:is(.light)_&]:text-[#374151] max-w-xl">
+                  {isEn
+                    ? "Feel free to reach out anytime—even just for a quick chat."
+                    : "작은 이야기라도 언제든 편하게 연락해 주세요."}
+                </p>
               </div>
-              <a href="mailto:kshi3430@gmail.com" className="shrink-0 bg-primary-emerald [:is(.light)_&]:bg-[#111827] text-void [:is(.light)_&]:text-white font-semibold px-6 py-3 rounded-xl hover:bg-primary-glow [:is(.light)_&]:hover:bg-[#1F2937] transition-colors shadow-sm">이메일 보내기</a>
+              <a href="mailto:kshi3430@gmail.com" className="shrink-0 bg-primary-emerald [:is(.light)_&]:bg-[#111827] text-void [:is(.light)_&]:text-white font-semibold px-6 py-3 rounded-xl hover:bg-primary-glow [:is(.light)_&]:hover:bg-[#1F2937] transition-colors shadow-sm">
+                {isEn ? "Send Email" : "이메일 보내기"}
+              </a>
             </div>
             <div className="flex flex-col md:flex-row items-center justify-between gap-4 font-mono text-xs text-on-surface-variant/50 [:is(.light)_&]:text-[#71717A]">
             <div>
-              © 2026 Kim Seonghyeon. All rights reserved.
+              {isEn ? "© 2026 Seonghyeon Kim. All rights reserved." : "© 2026 Kim Seonghyeon. All rights reserved."}
             </div>
             <div className="flex items-center gap-1">
               <span>AI_ENGINEER_PORTFOLIO</span>
@@ -111,7 +121,15 @@ export default function App() {
             >
               <Bot className="w-4 h-4 text-primary-emerald [:is(.light)_&]:text-indigo-600 animate-pulse shrink-0" />
               <div className="flex-1 [:is(.light)_&]:text-[#374151]">
-                김성현의 <b className="text-primary-emerald [:is(.light)_&]:text-[#0A0A0A]">Portfolio AI</b>에게 프로젝트를 물어보세요.
+                {isEn ? (
+                  <>
+                    Ask Seonghyeon&apos;s <b className="text-primary-emerald [:is(.light)_&]:text-[#0A0A0A]">Portfolio AI</b> about his projects.
+                  </>
+                ) : (
+                  <>
+                    김성현의 <b className="text-primary-emerald [:is(.light)_&]:text-[#0A0A0A]">Portfolio AI</b>에게 프로젝트를 물어보세요.
+                  </>
+                )}
               </div>
               <button
                 type="button"
@@ -137,7 +155,7 @@ export default function App() {
             setShowTooltip(false);
           }}
           className="pointer-events-auto w-14 h-14 rounded-full bg-primary-emerald [:is(.light)_&]:bg-[#111827] hover:bg-primary-glow [:is(.light)_&]:hover:bg-[#1F2937] text-void [:is(.light)_&]:text-white flex items-center justify-center shadow-[0_0_30px_rgba(16,185,129,0.4)] [:is(.light)_&]:shadow-[0_12px_28px_-6px_rgba(15,23,42,0.28)] hover:shadow-[0_0_40px_rgba(16,185,129,0.6)] [:is(.light)_&]:hover:shadow-[0_16px_34px_-6px_rgba(15,23,42,0.36)] border border-primary-glow/30 [:is(.light)_&]:border-[#1F2937] transition-all duration-300 relative group cursor-pointer"
-          title="Toggle AI Twin Assistant"
+          title={isEn ? "Toggle Portfolio AI Assistant" : "Portfolio AI 어시스턴트 열기"}
         >
           <div className="absolute inset-0 rounded-full bg-primary-emerald/20 [:is(.light)_&]:hidden animate-ping opacity-75 pointer-events-none" />
           <Bot className="w-6 h-6 relative z-10 transition-transform duration-500 group-hover:rotate-12" />
