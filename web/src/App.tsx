@@ -10,13 +10,37 @@ import { useLanguage } from "./i18n";
 import { Bot, X } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 
+const FAB_SIZE = 56;
+const FAB_MARGIN = 16;
+const DRAG_THRESHOLD = 6;
+
+function clampFabPosition(x: number, y: number) {
+  const maxX = Math.max(FAB_MARGIN, window.innerWidth - FAB_SIZE - FAB_MARGIN);
+  const maxY = Math.max(FAB_MARGIN, window.innerHeight - FAB_SIZE - FAB_MARGIN);
+  return {
+    x: Math.min(Math.max(FAB_MARGIN, x), maxX),
+    y: Math.min(Math.max(FAB_MARGIN, y), maxY),
+  };
+}
+
 export default function App() {
   const { isEn } = useLanguage();
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [hasOpenedChat, setHasOpenedChat] = useState(false);
   const [showTooltip, setShowTooltip] = useState(true);
+  const [fabPos, setFabPos] = useState<{ x: number; y: number } | null>(null);
+  const [isDraggingFab, setIsDraggingFab] = useState(false);
   const [activeNav, setActiveNav] = useState<{ nav: PortfolioNavigation; nonce: number } | null>(null);
   const highlightTimerRef = useRef<number | null>(null);
+  const dragStateRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+    moved: boolean;
+  } | null>(null);
+  const suppressClickRef = useRef(false);
 
   useEffect(() => {
     // 페이지 진입 시 Render 백엔드를 백그라운드에서 미리 깨워 챗봇 첫 응답 지연을 줄입니다.
@@ -36,6 +60,77 @@ export default function App() {
       }
     };
   }, []);
+
+  useEffect(() => {
+    const handleResize = () => {
+      setFabPos((prev) => (prev ? clampFabPosition(prev.x, prev.y) : prev));
+    };
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  const handleFabPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const originX = fabPos ? fabPos.x : rect.left;
+    const originY = fabPos ? fabPos.y : rect.top;
+    suppressClickRef.current = false;
+    dragStateRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      originX,
+      originY,
+      moved: false,
+    };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handleFabPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = dragStateRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
+    if (!drag.moved) {
+      if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+      drag.moved = true;
+      setIsDraggingFab(true);
+      setShowTooltip(false);
+    }
+    setFabPos(clampFabPosition(drag.originX + dx, drag.originY + dy));
+  };
+
+  const handleFabPointerEnd = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = dragStateRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    if (drag.moved) {
+      suppressClickRef.current = true;
+    }
+    dragStateRef.current = null;
+    setIsDraggingFab(false);
+  };
+
+  const handleFabClick = () => {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      return;
+    }
+    const nextOpen = !isChatOpen;
+    setIsChatOpen(nextOpen);
+    if (nextOpen) setHasOpenedChat(true);
+    setShowTooltip(false);
+  };
+
+  const fabLabel = isChatOpen
+    ? isEn
+      ? "Click to close · Drag to move"
+      : "클릭하여 닫기 · 드래그하여 이동"
+    : isEn
+      ? "Click to open · Drag to move"
+      : "클릭하여 열기 · 드래그하여 이동";
 
   const handleChatNavigate = (nav: PortfolioNavigation) => {
     const nonce = Date.now();
@@ -109,7 +204,10 @@ export default function App() {
       </div>
 
       {/* Floating Chat Trigger & Panel */}
-      <div className="fixed bottom-6 right-6 z-[120] flex flex-col items-end gap-3 pointer-events-none">
+      <div
+        className={`fixed z-[130] w-14 h-14 pointer-events-none ${fabPos ? "" : "bottom-6 right-6"}`}
+        style={fabPos ? { left: fabPos.x, top: fabPos.y } : undefined}
+      >
         {/* Tooltip */}
         <AnimatePresence>
           {showTooltip && !isChatOpen && (
@@ -117,7 +215,7 @@ export default function App() {
               initial={{ opacity: 0, y: 10, scale: 0.9 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
-              className="pointer-events-auto bg-surface-low [:is(.light)_&]:bg-white border border-primary-emerald/30 [:is(.light)_&]:border-[#E5E7EB] text-on-surface px-4 py-3 rounded-xl shadow-2xl [:is(.light)_&]:shadow-[0_12px_32px_-8px_rgba(15,23,42,0.12)] flex items-center gap-3 max-w-xs text-xs font-mono relative"
+              className="absolute bottom-[calc(100%+12px)] right-0 w-max max-w-[min(20rem,calc(100vw-3rem))] pointer-events-auto bg-surface-low [:is(.light)_&]:bg-white border border-primary-emerald/30 [:is(.light)_&]:border-[#E5E7EB] text-on-surface px-4 py-3 rounded-xl shadow-2xl [:is(.light)_&]:shadow-[0_12px_32px_-8px_rgba(15,23,42,0.12)] flex items-center gap-3 text-xs font-mono"
             >
               <Bot className="w-4 h-4 text-primary-emerald [:is(.light)_&]:text-indigo-600 animate-pulse shrink-0" />
               <div className="flex-1 [:is(.light)_&]:text-[#374151]">
@@ -146,16 +244,16 @@ export default function App() {
         {/* Floating Action Button */}
         <motion.button
           type="button"
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          onClick={() => {
-            const nextOpen = !isChatOpen;
-            setIsChatOpen(nextOpen);
-            if (nextOpen) setHasOpenedChat(true);
-            setShowTooltip(false);
-          }}
-          className="pointer-events-auto w-14 h-14 rounded-full bg-primary-emerald [:is(.light)_&]:bg-[#111827] hover:bg-primary-glow [:is(.light)_&]:hover:bg-[#1F2937] text-void [:is(.light)_&]:text-white flex items-center justify-center shadow-[0_0_30px_rgba(16,185,129,0.4)] [:is(.light)_&]:shadow-[0_12px_28px_-6px_rgba(15,23,42,0.28)] hover:shadow-[0_0_40px_rgba(16,185,129,0.6)] [:is(.light)_&]:hover:shadow-[0_16px_34px_-6px_rgba(15,23,42,0.36)] border border-primary-glow/30 [:is(.light)_&]:border-[#1F2937] transition-all duration-300 relative group cursor-pointer"
-          title={isEn ? "Toggle Portfolio AI Assistant" : "Portfolio AI 어시스턴트 열기"}
+          whileHover={isDraggingFab ? undefined : { scale: 1.05 }}
+          whileTap={isDraggingFab ? undefined : { scale: 0.95 }}
+          onPointerDown={handleFabPointerDown}
+          onPointerMove={handleFabPointerMove}
+          onPointerUp={handleFabPointerEnd}
+          onPointerCancel={handleFabPointerEnd}
+          onClick={handleFabClick}
+          className={`pointer-events-auto w-14 h-14 rounded-full bg-primary-emerald [:is(.light)_&]:bg-[#111827] hover:bg-primary-glow [:is(.light)_&]:hover:bg-[#1F2937] text-void [:is(.light)_&]:text-white flex items-center justify-center shadow-[0_0_30px_rgba(16,185,129,0.4)] [:is(.light)_&]:shadow-[0_12px_28px_-6px_rgba(15,23,42,0.28)] hover:shadow-[0_0_40px_rgba(16,185,129,0.6)] [:is(.light)_&]:hover:shadow-[0_16px_34px_-6px_rgba(15,23,42,0.36)] border border-primary-glow/30 [:is(.light)_&]:border-[#1F2937] transition-all duration-300 relative group touch-none select-none ${isDraggingFab ? "cursor-grabbing" : "cursor-grab"}`}
+          title={fabLabel}
+          aria-label={fabLabel}
         >
           <div className="absolute inset-0 rounded-full bg-primary-emerald/20 [:is(.light)_&]:hidden animate-ping opacity-75 pointer-events-none" />
           <Bot className="w-6 h-6 relative z-10 transition-transform duration-500 group-hover:rotate-12" />
