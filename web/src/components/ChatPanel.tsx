@@ -70,8 +70,8 @@ const NAV_LABEL_MAP_EN: Record<string, string> = {
   "개요 & 동기": "Overview & Why",
   "팀 & 역할": "Team & Role",
   "개발 내용": "What I Built",
-  "문제와 해결": "Troubleshooting",
-  "배운 점": "Key Takeaways",
+  "문제와 해결": "Problems & Fixes",
+  "배운 점": "What I Learned",
 };
 
 function localizeNavLabel(label: string, isEn: boolean): string {
@@ -342,10 +342,10 @@ function CollapsibleBlock({
         <span className="text-[11px] font-medium text-on-surface-variant/70 shrink-0">
           {isEn
             ? isStreaming
-              ? "Generating..."
+              ? "Writing..."
               : isOpen
-                ? "Collapse"
-                : "Expand"
+                ? "Hide"
+                : "Show"
             : isStreaming
               ? "작성 중..."
               : isOpen
@@ -461,9 +461,13 @@ function getInitialMessages(): ChatMessage[] {
 export function ChatPanel({
   onClose,
   onNavigate,
+  pendingPrompt,
+  onPendingPromptConsumed,
 }: {
   onClose?: () => void;
   onNavigate?: (nav: PortfolioNavigation) => void;
+  pendingPrompt?: { id: number; text: string } | null;
+  onPendingPromptConsumed?: () => void;
 }) {
   const { lang, isEn } = useLanguage();
   const [messages, setMessages] = useState<ChatMessage[]>(() => getInitialMessages());
@@ -472,6 +476,7 @@ export function ChatPanel({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const lastProcessedPromptIdRef = useRef<number | null>(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -665,6 +670,17 @@ export function ChatPanel({
     }
   };
 
+  const handleSendMessageRef = useRef(handleSendMessage);
+  handleSendMessageRef.current = handleSendMessage;
+
+  useEffect(() => {
+    if (!pendingPrompt || isLoading) return;
+    if (lastProcessedPromptIdRef.current === pendingPrompt.id) return;
+    lastProcessedPromptIdRef.current = pendingPrompt.id;
+    onPendingPromptConsumed?.();
+    handleSendMessageRef.current(pendingPrompt.text);
+  }, [pendingPrompt, isLoading, onPendingPromptConsumed]);
+
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     handleSendMessage(inputValue);
@@ -687,7 +703,7 @@ export function ChatPanel({
             type="button"
             onClick={onClose}
             className="w-7 h-7 rounded-lg bg-surface-high [:is(.light)_&]:bg-white hover:bg-surface-highest [:is(.light)_&]:hover:bg-[#F3F4F6] border border-white/5 [:is(.light)_&]:border-[#E5E7EB] flex items-center justify-center text-on-surface hover:text-primary-emerald [:is(.light)_&]:hover:text-[#0A0A0A] transition-colors cursor-pointer shrink-0"
-            title="Close Assistant"
+            title={isEn ? "Close Assistant" : "챗봇 닫기"}
           >
             <X className="w-4 h-4" />
           </button>
@@ -769,7 +785,7 @@ export function ChatPanel({
                 className="mt-2 text-primary-emerald [:is(.light)_&]:text-[#111827] hover:underline font-mono text-[10px] flex items-center gap-1 cursor-pointer"
               >
                 <RefreshCw className="w-3 h-3" />
-                {isEn ? "Dismiss and retry" : "창 닫기 및 재시도"}
+                {isEn ? "Close and try again" : "창 닫기 및 재시도"}
               </button>
             </div>
           </div>

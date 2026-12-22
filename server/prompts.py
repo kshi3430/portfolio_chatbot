@@ -143,6 +143,7 @@ STYLE_INSTRUCTIONS: Dict[str, str] = {
 
 ENGLISH_CHITCHAT_INSTRUCTION = (
     "\n\nIMPORTANT: Respond strictly in natural, friendly English (1-2 sentences). "
+    "Use simple, everyday English words that are easy to understand. "
     "Spell the owner's name as 'Seonghyeon Kim'. "
     "Do NOT include any Korean characters or markdown bold (**)."
 )
@@ -151,6 +152,7 @@ ENGLISH_QA_INSTRUCTION = (
     "CRITICAL LANGUAGE RULE: Write the ENTIRE answer strictly in natural, conversational English — "
     "including the intro sentence, section header (e.g., '💡 Key Highlights', '🛠️ Problem & Solution'), "
     "numbered headings, and bullets. Do NOT include any Korean characters whatsoever. "
+    "Use simple, everyday English words (short sentences, easy vocabulary; avoid hard or academic words). "
     "Keep technical terms concise (1-2 per sentence) and avoid copying raw Korean benchmark phrasing. "
     "Unless the user explicitly asked for detail, keep the entire response within 70-110 words."
 )

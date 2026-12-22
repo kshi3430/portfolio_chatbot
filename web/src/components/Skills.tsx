@@ -13,7 +13,7 @@ const SKILL_GROUPS: TechStackGroup[] = [
     category: "Primary Stack",
     subtitle: {
       ko: "AI 워크플로 설계와 RAG 시스템 구현에 주력으로 사용하는 기술",
-      en: "Core technologies I use to design AI workflows and production RAG systems",
+      en: "Main tools I use to build AI workflows and RAG systems",
     },
     skills: ["Python", "LangChain", "LangGraph", "LangSmith"],
     accent: true,
@@ -22,7 +22,7 @@ const SKILL_GROUPS: TechStackGroup[] = [
     category: "Also Used",
     subtitle: {
       ko: "모델 학습, 백엔드 API 및 데이터·배포 인프라 구성에 활용한 기술",
-      en: "Additional tools used for model training, backend APIs, data storage, and deployment",
+      en: "Other tools I use for model training, backend APIs, databases, and deployment",
     },
     skills: ["PyTorch", "FastAPI", "Docker", "PostgreSQL"],
   },
@@ -49,7 +49,7 @@ export function Skills({
       <div className="grid grid-cols-1 @3xl:grid-cols-12 gap-8 @3xl:gap-14 items-start">
         {/* Sticky Section Header */}
         <div className="@3xl:col-span-4 @3xl:sticky @3xl:top-28">
-          <div className="font-mono text-xs text-primary-emerald [:is(.light)_&]:text-indigo-600 tracking-widest uppercase mb-2">
+          <div className="font-mono text-xs text-primary-emerald [:is(.light)_&]:text-[#52525B] tracking-widest uppercase mb-2">
             TECH STACK
           </div>
           <h3 className="font-display text-3xl font-bold tracking-tight text-on-surface">
@@ -57,7 +57,7 @@ export function Skills({
           </h3>
           <p className="text-on-surface-variant [:is(.light)_&]:text-[#374151] text-sm max-w-md leading-relaxed mt-4">
             {isEn
-              ? "My core AI engineering stack and supporting technologies used across projects."
+              ? "Main AI tools I use and other tech from my projects."
               : "핵심으로 다루는 AI 엔지니어링 스택과 프로젝트 전반에서 함께 활용한 기술입니다."}
           </p>
         </div>

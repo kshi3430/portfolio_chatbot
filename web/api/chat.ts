@@ -61,10 +61,10 @@ const OUT_OF_SCOPE_RESPONSE_EN =
   "Sorry, I'm AI Engineer Seonghyeon Kim's portfolio assistant, so I can only answer questions about his projects, tech stack, experience, and personal profile.";
 
 const ENGLISH_CHITCHAT_INSTRUCTION =
-  "\n\nIMPORTANT: Respond strictly in natural, friendly English (1-2 sentences). Spell the owner's name as 'Seonghyeon Kim'. Do NOT include any Korean characters or markdown bold (**).";
+  "\n\nIMPORTANT: Respond strictly in natural, friendly English (1-2 sentences). Use simple, everyday English words that are easy to understand. Spell the owner's name as 'Seonghyeon Kim'. Do NOT include any Korean characters or markdown bold (**).";
 
 const ENGLISH_QA_INSTRUCTION =
-  "CRITICAL LANGUAGE RULE: Write the ENTIRE answer strictly in natural, conversational English — including the intro sentence, section header (e.g., '💡 Key Highlights', '🛠️ Problem & Solution'), numbered headings, and bullets. Do NOT include any Korean characters whatsoever. Keep technical terms concise (1-2 per sentence) and avoid copying raw Korean benchmark phrasing. Unless the user explicitly asked for detail, keep the entire response within 70-110 words.";
+  "CRITICAL LANGUAGE RULE: Write the ENTIRE answer strictly in natural, conversational English — including the intro sentence, section header (e.g., '💡 Key Highlights', '🛠️ Problem & Solution'), numbered headings, and bullets. Do NOT include any Korean characters whatsoever. Use simple, everyday English words (short sentences, easy vocabulary; avoid hard or academic words). Keep technical terms concise (1-2 per sentence) and avoid copying raw Korean benchmark phrasing. Unless the user explicitly asked for detail, keep the entire response within 70-110 words.";
 
 const KOREAN_QA_INSTRUCTION =
   "언어 및 분량 규칙 (엄격 준수): 자연스럽고 읽기 쉬운 한국어 구어체로 재서술하세요. 자세히 요청이 없는 한 반드시 전체 200~350자 이내(절대 400자 초과 금지), 도입 1문장 + 헤더 1개 + 번호 최대 3개 + 각 번호 아래 짧은 1줄 불릿('- ') 딱 1개(40~55자)만 작성하세요. 원문 문어체·세부 실험 조건·긴 부연 설명은 과감히 생략하고 핵심만 남기세요.";

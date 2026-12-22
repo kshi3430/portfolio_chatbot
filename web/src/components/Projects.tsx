@@ -11,7 +11,7 @@ const PROJECTS_DATA_BY_LANG: Record<Language, Project[]> = {
     id: "capteam",
     title: "CapTeam",
     description: "학생 역량을 분석하고 검증 가능한 팀 구성을 만드는 AI 기반 캡스톤 관리 서비스",
-    period: "2026 1학기 캡스톤 프로젝트",
+    period: "2026년 1학기 캡스톤 프로젝트",
     role: "AI · AI Backend",
     team: ["김성현 — AI, AI Backend", "박진욱 — Backend, 배포", "허재원 — Frontend", "양원우 — Backend", "유채민 — AI"],
     motivation: "캡스톤 프로젝트에서 학생들은 팀원을 찾기 어렵고, 선생님은 팀 구성과 진행 상황 관리에 많은 시간을 들이는 문제를 해결하기 위해, AI 기반 자동 팀 생성과 캡스톤 진행 관리 기능을 한곳에서 제공하는 CapTeam을 기획했습니다.",
@@ -99,7 +99,7 @@ const PROJECTS_DATA_BY_LANG: Record<Language, Project[]> = {
     {
       id: "capteam",
       title: "CapTeam",
-      description: "An AI-powered capstone management platform that evaluates student skills and forms balanced, verifiable project teams",
+      description: "An AI capstone platform that checks student skills and builds balanced project teams",
       period: "2026 Spring Capstone Project",
       role: "AI · AI Backend",
       team: [
@@ -109,65 +109,65 @@ const PROJECTS_DATA_BY_LANG: Record<Language, Project[]> = {
         "Wonwoo Yang — Backend",
         "Chaemin Yoo — AI",
       ],
-      motivation: "In capstone courses, students struggle to find teammates while instructors spend substantial time forming teams and tracking progress. CapTeam was built to unify AI-driven automatic team formation and end-to-end capstone management in a single service.",
+      motivation: "In capstone classes, it is hard for students to find teammates, and teachers spend a lot of time making teams and checking progress. I built CapTeam to put AI team matching and project tracking in one place.",
       development: [
         {
-          title: "Survey & Data Schema Design",
+          title: "Survey & Data Design",
           matchKey: "Dataset 설계",
           details: [
-            "Designed a survey schema capturing preferred roles, tech stack, implemented features and logic, teammate preferences, leadership preference, personality, and working style so AI can assess capabilities accurately.",
-            "Structured student analysis outputs to feed directly into the team-matching pipeline and defined the matching output schema accordingly.",
+            "Designed a survey about each student's wanted role, tech stack, coding work, preferred teammates, leader choice, personality, and work style so AI can check their skills well.",
+            "Organized the student analysis data so it feeds directly into team matching, and designed a clean output format for team results.",
           ],
         },
         {
           title: "Structured Output",
           matchKey: "Structured Output",
           details: [
-            "Applied Pydantic-based structured outputs to enforce consistent schemas for both student evaluations and team-matching results.",
-            "Extracted evidence keywords from student experience descriptions and passed them into LLM prompts as grounding signals reflected in the final output.",
+            "Used Pydantic structured output to keep student analysis and team matching results in a fixed format.",
+            "Pulled key words from student experience text and passed them to the LLM as proof to guide its output.",
           ],
         },
         {
           title: "LangGraph Workflow",
           matchKey: "LangGraph Workflow",
           details: [
-            "Built a Reflection Loop that generates initial teams from student profiles, iteratively refines issues via LLM, and emits only validated results.",
-            "Orchestrated the workflow (Team Generation → LLM Refinement → Algorithmic Validation → LLM Validation → Final Save) to improve output reliability.",
+            "Built a Reflection Loop that creates first teams, lets the LLM fix problems step by step, and only outputs checked results.",
+            "Set up the flow (Make Teams → LLM Fix → Code Check → LLM Check → Save) to make team results more reliable.",
           ],
         },
         {
-          title: "FastAPI Result-Serving API",
+          title: "FastAPI Backend API",
           matchKey: "Backend Framework",
           details: [
-            "Implemented FastAPI endpoints to serve AI team-matching results.",
-            "Stored analysis and matching outputs as JSON and transformed them for the web UI, returning per-member strengths, roles, proficiency tiers, and tech stack scores.",
+            "Built FastAPI endpoints to send AI team matching results to the web app.",
+            "Saved results as JSON and formatted them for the screen, showing each member's strengths, role, skill level, and tech scores.",
           ],
         },
       ],
       troubleshooting: [
         {
-          title: "Non-deterministic & Overestimated Student Scores",
+          title: "Random & Too-High Student Scores",
           matchKey: "학생 분석 결과의 랜덤성과 과대평가",
-          problem: "LLM-based skill evaluations varied across runs and frequently overestimated tutorial-level experience as strong proficiency.",
-          solution: "Set temperature to 0 and added post-processing calibration. Extracted frequencies of 'basic implementation' vs. 'hands-on execution' keywords into prompts, required concrete hands-on evidence for the 'Intermediate' tier or higher, and capped tech scores at 7/10 for 'Intermediate' and 4/10 for 'Beginner' tiers.",
+          problem: "LLM skill scores changed every run, and simple tutorial work was often rated too high.",
+          solution: "Set temperature to 0 and added a score check step. Counted 'simple practice' vs. 'real project' keywords in the prompt, required real work proof for 'Medium' or higher, and limited tech scores to max 7/10 for 'Medium' and 4/10 for 'Low'.",
         },
         {
-          title: "Max-Iteration Loops During LLM Team Refinement",
+          title: "Too Many Retry Loops When Fixing Teams",
           matchKey: "LLM 팀 수정의 최대 횟수 반복",
-          problem: "Treating unmet teammate preferences as hard errors pushed refinement loops to the maximum retry count, spiking latency and cost while unnecessarily altering valid teams.",
-          solution: "Separated missing/duplicate students and team-size violations as 'hard errors' while downgrading preference mismatches to 'soft warnings'. Logged iteration history to prevent repeating identical edits and added automatic fallback to a rule-based algorithm after max retries.",
+          problem: "Treating teammate wishes as strict errors made the LLM retry until the max limit, raising wait time and cost while changing good teams.",
+          solution: "Marked missing/duplicate students and wrong team sizes as 'must-fix errors', and moved teammate wishes to 'warnings'. Saved past edits to stop repeating the same fixes, and added a rule-based backup when max retries are reached.",
         },
         {
-          title: "Context Overflow & Long Processing Time",
+          title: "Token Limit & Slow Speed",
           matchKey: "컨텍스트 길이 초과와 긴 처리 시간",
-          problem: "Generating matching rationales, strengths, and weaknesses for every team in a single LLM request exceeded token limits and caused severe bottlenecks.",
-          solution: "Split generation by team and switched to parallel execution for independent tasks, bounded to 3 workers and batches of 6 to respect rate limits and timeouts.",
-          result: "Cut total processing time from 514.67s to 179.44s (335.23s saved), achieving a 2.87× speedup.",
+          problem: "Writing matching reasons, strengths, and weaknesses for all teams in one LLM request went over the token limit and became very slow.",
+          solution: "Split the work by team and ran independent tasks at the same time (parallel), limited to 3 workers and batches of 6 to avoid rate limits and timeouts.",
+          result: "Cut total time from 514.67s to 179.44s (335.23s saved), making it 2.87× faster.",
         },
       ],
       learnings: [
-        "Experiencing a Vercel frontend disruption under external traffic taught me to design authentication, access control, rate limiting, and server resilience from the start.",
-        "Even when using AI-generated code, understanding its architecture and runtime behavior is essential to debug production issues quickly.",
+        "A Vercel frontend outage from outside traffic taught me to plan login, access control, rate limits, and server safety from the start.",
+        "Even when AI writes code, I need to understand how it works so I can fix real user bugs fast.",
       ],
       tags: ["Python", "LangChain", "LangGraph", "FastAPI", "Pydantic"],
       highlight: "2.87× faster",
@@ -177,7 +177,7 @@ const PROJECTS_DATA_BY_LANG: Record<Language, Project[]> = {
     {
       id: "jichini",
       title: "JICHINI",
-      description: "An AI-powered peer connection service for early-career workers that clarifies personal concerns and matches people with similar experiences",
+      description: "An AI service for new workers that helps them talk through worries and connects them with people who have similar stories",
       period: "2025 Winter Break Project",
       role: "AI · AI Backend",
       team: [
@@ -185,64 +185,64 @@ const PROJECTS_DATA_BY_LANG: Record<Language, Project[]> = {
         "Jinwook Park — Backend, Deployment",
         "Jaewon Heo — Frontend",
       ],
-      motivation: "Young professionals relocating for work often face workplace stress, interpersonal challenges, and loneliness without a safe space to share them. JICHINI uses AI to analyze concerns and connect users with peers going through similar situations for empathy and support.",
+      motivation: "New workers who move to a new city often feel stressed about work, relationships, and loneliness, with few places to talk openly. I built JICHINI so AI can understand their worries and match them with people in similar situations.",
       development: [
         {
-          title: "Jev Intent Routing & LangGraph Branching",
+          title: "Jev Intent Check & LangGraph Flow",
           matchKey: "Jev 기반 입력 판단 및 LangGraph 응답 분기",
           details: [
-            "Integrated TypeSafe Jev to classify user intent, match requests, information sufficiency, and confirmation responses in a single request using current input and conversation context.",
-            "Designed a counseling-first LangGraph flow that responds empathetically once a concern is clear, asks for user confirmation before matching (HITL), and branches into peer matching, continued counseling, past-concern recall, or pagination ('show more').",
-            "Prompted gentle follow-up questions when details are sparse instead of triggering premature matches.",
+            "Used TypeSafe Jev to check user intent, match requests, enough details, and yes/no replies in a single call using chat history.",
+            "Built a counseling-first LangGraph flow: once a worry is clear, AI replies warmly, asks before matching (HITL), and chooses between matching, chatting more, checking past worries, or showing more results.",
+            "When details are too short, AI asks gentle follow-up questions instead of matching too early.",
           ],
         },
         {
-          title: "pgvector-Based Similar User Matching",
+          title: "Similar User Matching with pgvector",
           matchKey: "pgvector 기반 유사 사용자 매칭",
           details: [
-            "Decoupled raw concern text from search data: real user IDs and raw text stay internal in PostgreSQL/pgvector, while match results expose only random recommendation IDs, region, and public topic summaries.",
-            "Redacted PII locally using Korean NER (KoELECTRA) and regex before embedding de-identified situations with Upstage Solar Embedding 1 Large; external API calls are blocked if de-identification fails.",
-            "Ran region-filtered cosine similarity searches over cached de-identified text, added distance-based notices when close matches are scarce, and preserved initial ranking on 'show more' while filtering out edited or deleted entries.",
+            "Kept real user IDs and full worry texts private inside PostgreSQL/pgvector, and only showed random match IDs, region, and short public topics in results.",
+            "Hid personal info (names, phones, addresses) locally using Korean NER (KoELECTRA) and regex before turning text into vectors with Upstage Solar Embedding 1 Large. If hiding fails, no external API is called.",
+            "Searched similar worries by region using cosine similarity, showed a helpful note when close matches are few, and kept the first order on 'show more' while skipping edited or deleted posts.",
           ],
         },
         {
-          title: "Persistent PostgreSQL Conversation Memory",
+          title: "Saved Chat Memory in PostgreSQL",
           matchKey: "PostgreSQL 영속 대화 메모리",
           details: [
-            "Persisted chat history, active concern summaries, and pending HITL states in PostgreSQL so conversations survive restarts and reconnects; used PostgreSQL Advisory Locks to serialize rapid consecutive requests per user.",
-            "Loaded recent turns up to a 5,000-token window (minimum 2 turns) and logged other users' recommended concerns as a short system note ('recommended similar users') so the model never confuses them with the user's own story.",
-            "Maintained de-identified cumulative context (people, events, emotions, situation, desired help), auto-compressing summaries down to 600 tokens whenever they exceed 1,000 tokens.",
-            "Enabled logged-in users to archive up to 30 past concerns: for ≤10 archived items, recall queries the DB directly; beyond 10, it narrows candidates via pgvector top-5 similarity search.",
+            "Saved chat history, worry summaries, and waiting states in PostgreSQL so chats continue even after a restart or reconnect. Used PostgreSQL Advisory Locks to handle fast back-to-back messages in order.",
+            "Loaded recent chats up to 5,000 tokens (at least 2 turns), and saved other users' recommended worries as a short note ('recommended similar users') so AI does not mix them up with the user's own story.",
+            "Kept key privacy-safe details (people, events, feelings, situation, wanted help) across long chats, and auto-shortened the summary to 600 tokens whenever it went over 1,000 tokens.",
+            "Let logged-in users save up to 30 past worries: for 10 or fewer, it checks the DB directly; for more than 10, it uses pgvector to find the top 5 matches first.",
           ],
         },
         {
-          title: "Transactional Vector & Account API",
+          title: "Backend API for Data & Accounts",
           matchKey: "Backend Framework",
           details: [
-            "Built APIs to create, update, and delete concern records and vectors in PostgreSQL/pgvector across signup, profile updates, and account deletion.",
-            "Rotated recommendation IDs on edit and purged raw text, vectors, and conversation memory atomically within a single transaction on deletion.",
+            "Built APIs to add, update, and delete worry texts and vectors in PostgreSQL/pgvector for sign-up, edits, and account deletion.",
+            "Changed recommendation IDs on edit, and deleted raw text, vectors, and chat memory all at once when a user deletes their account.",
           ],
         },
       ],
       troubleshooting: [
         {
-          title: "Clarifying Vague Concerns & Reducing Classification Calls",
+          title: "Making Vague Worries Clear & Fewer AI Calls",
           matchKey: "모호한 고민 구체화와 판단 호출 줄이기",
-          problem: "Inputs like 'I just feel stressed lately' were classified as concerns by the LLM yet lacked enough detail to match meaningfully. Adding a separate specificity-scoring step introduced sequential LLM calls, increasing both latency and API cost.",
-          solution: "Adopted TypeSafe Jev to evaluate intent and matching readiness in a single call using both the current message and prior context. LangGraph branches directly to PostgreSQL vector search when sufficient, follow-up questioning when vague, or cached pagination on 'show more'.",
-          result: "Merging two decisions into one Jev call reduced end-to-end p95 latency by 44.4% (3,212ms → 1,784ms) and cut projected 1,000-turn API cost by 28.9% based on 70-turn before/after measurements (Solar Pro 4, Upstage Embeddings, and Jev).",
+          problem: "Messages like 'I just feel stressed lately' were marked as worries, but had too little detail to match well. Adding a second LLM call to check detail made wait time and API cost go up.",
+          solution: "Used TypeSafe Jev to check both user intent and whether details are enough in one call. LangGraph runs vector search when details are clear, asks follow-up questions when vague, or shows the next saved results on 'show more'.",
+          result: "Combining two checks into one Jev call cut p95 response time by 44.4% (3,212ms → 1,784ms) and lowered expected 1,000-turn API cost by 28.9% (based on 70-turn before/after tests).",
         },
         {
-          title: "Optimizing Similar-User Retrieval Strategy",
+          title: "Improving Similar-User Search",
           matchKey: "유사 사용자 검색 방식 개선",
-          problem: "Adding keyword search (BM25 + rules) via RRF or a local Cross-Encoder reranker was expected to boost accuracy, but colloquial paraphrases ('Saturday/Sunday' vs. 'weekend') pushed true matches down to 84.6% (22/26) on a 100-candidate / 32-query evaluation set. The local Cross-Encoder scored 39/57 vs. 47/57 for dense-only while adding CPU latency (p50 950ms), and naive hybrid search produced false matches on chitchat.",
-          solution: "Removed keyword RRF and the reranker from default retrieval, settling on dense-only vector search over de-identified concern summaries gated by TypeSafe Jev intent and sufficiency checks so chitchat and vague turns never hit search.",
-          result: "In an isolated PostgreSQL 17 + pgvector benchmark (100 synthetic candidates, 32 eval queries, with live Jev, Upstage, local NER, and local BGE), this eliminated false matches and unnecessary latency while raising Top-1 retrieval accuracy from 84.6% to 96.2% (+11.6 pp).",
+          problem: "Adding keyword search (BM25 + rules) with RRF or a local Cross-Encoder reranker was expected to help, but everyday wording differences ('Saturday/Sunday' vs. 'weekend') dropped accuracy to 84.6% (22/26) on a 100-user / 32-query test set. The reranker also scored lower (39/57 vs. 47/57 for vector-only) and added 950ms CPU delay, while simple hybrid search matched random small talk.",
+          solution: "Removed keyword RRF and the reranker from default search. Used vector-only search on privacy-cleaned worry summaries, and added TypeSafe Jev checks before search so greetings, small talk, and vague messages never trigger search.",
+          result: "In a PostgreSQL 17 + pgvector test (100 test users, 32 test queries), this removed wrong matches and extra wait time, raising Top-1 search accuracy from 84.6% to 96.2% (+11.6%p).",
         },
       ],
       learnings: [
-        "Skipping detailed requirement specs upfront led teammates to interpret features differently, causing rework and redesigns after implementation.",
-        "Defining feature behavior clearly and aligning on a shared understanding before coding saves significant effort later.",
+        "Not writing clear feature details early caused teammates to understand features differently, leading to redesign and rework.",
+        "Agreeing on how features should work before coding saves a lot of time later.",
       ],
       tags: ["Python", "LangChain", "LangGraph", "TypeSafe Jev", "PostgreSQL", "pgvector", "FastAPI"],
       highlight: "96.2% Top-1 · -44.4% p95",
@@ -256,9 +256,11 @@ const PROJECTS_DATA_BY_LANG: Record<Language, Project[]> = {
 export function Projects({
   navigation,
   isChatOpen = false,
+  onActiveProjectChange,
 }: {
   navigation?: { nav: PortfolioNavigation; nonce: number } | null;
   isChatOpen?: boolean;
+  onActiveProjectChange?: (projectTitle: string | null) => void;
 }) {
   const { lang, isEn } = useLanguage();
   const projectsData = PROJECTS_DATA_BY_LANG[lang];
@@ -267,6 +269,11 @@ export function Projects({
     ? projectsData.find((p) => p.id === selectedProjectId) ?? null
     : null;
   const modalBodyRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    onActiveProjectChange?.(selectedProject ? selectedProject.title : null);
+    return () => onActiveProjectChange?.(null);
+  }, [selectedProject, onActiveProjectChange]);
   const highlightedCard =
     navigation?.nav.section === "projects" ? navigation.nav.highlightText || null : null;
   const highlightedSection =
@@ -348,9 +355,9 @@ export function Projects({
     <section id="projects" className="py-24 md:py-36 border-t border-white/5 relative scroll-mt-24">
       <div>
         <div className="mb-14 md:mb-16">
-          <div className="font-mono text-xs text-primary-emerald [:is(.light)_&]:text-violet-600 tracking-widest uppercase mb-2">FEATURED PROJECTS</div>
+          <div className="font-mono text-xs text-primary-emerald [:is(.light)_&]:text-[#52525B] tracking-widest uppercase mb-2">FEATURED PROJECTS</div>
           <h3 className="font-display text-3xl font-bold tracking-tight text-on-surface">
-            {isEn ? "Projects" : "Project"}
+            {isEn ? "Projects" : "프로젝트"}
           </h3>
         </div>
 
@@ -366,10 +373,10 @@ export function Projects({
                   arrow: "[:is(.light)_&]:border-[#E5E7EB] [:is(.light)_&]:bg-[#F9FAFB] [:is(.light)_&]:text-[#111827] [:is(.light)_&]:group-hover:bg-[#111827] [:is(.light)_&]:group-hover:text-white [:is(.light)_&]:group-hover:border-[#111827] [:is(.light)_&]:group-hover:shadow-none",
                 }
               : {
-                  glowBg: "[:is(.light)_&]:from-orange-500/0 [:is(.light)_&]:via-orange-500/0 [:is(.light)_&]:to-orange-500/[0.04]",
+                  glowBg: "[:is(.light)_&]:from-sky-400/0 [:is(.light)_&]:via-sky-400/0 [:is(.light)_&]:to-sky-400/[0.06]",
                   orb: "[:is(.light)_&]:hidden",
-                  badge: "[:is(.light)_&]:text-orange-700 [:is(.light)_&]:bg-orange-50 [:is(.light)_&]:border-orange-200 [:is(.light)_&]:group-hover:border-orange-300 [:is(.light)_&]:group-hover:bg-orange-100/70",
-                  titleHover: "[:is(.light)_&]:group-hover:text-orange-700",
+                  badge: "[:is(.light)_&]:text-sky-700 [:is(.light)_&]:bg-sky-50 [:is(.light)_&]:border-sky-200 [:is(.light)_&]:group-hover:border-sky-300 [:is(.light)_&]:group-hover:bg-sky-100/70",
+                  titleHover: "[:is(.light)_&]:group-hover:text-sky-500",
                   arrow: "[:is(.light)_&]:border-[#E5E7EB] [:is(.light)_&]:bg-[#F9FAFB] [:is(.light)_&]:text-[#111827] [:is(.light)_&]:group-hover:bg-[#111827] [:is(.light)_&]:group-hover:text-white [:is(.light)_&]:group-hover:border-[#111827] [:is(.light)_&]:group-hover:shadow-none",
                 };
             return (
@@ -438,6 +445,7 @@ export function Projects({
                   role="dialog"
                   aria-modal="true"
                   aria-labelledby="project-modal-title"
+                  data-project-modal={selectedProject.title}
                   className="relative z-10 w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden modal-shell rounded-3xl"
                 >
                   {/* Sticky Modal Header */}
@@ -473,24 +481,29 @@ export function Projects({
                     </div>
 
                     {/* Quick Section Navigation */}
-                    <div className="flex flex-wrap items-center gap-2">
-                      {[
-                        { id: "modal-overview", label: isEn ? "01 Overview & Why" : "01 개요 & 동기" },
-                        { id: "modal-build", label: isEn ? "02 Build" : "02 개발 내용" },
-                        { id: "modal-troubleshooting", label: isEn ? "03 Troubleshooting" : "03 문제와 해결" },
-                        ...(selectedProject.learnings
-                          ? [{ id: "modal-learned", label: isEn ? "04 Takeaways" : "04 배운 점" }]
-                          : []),
-                      ].map(tab => (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          onClick={() => scrollToSection(tab.id)}
-                          className="font-mono text-xs px-3 py-1.5 rounded-lg bg-surface-high/60 [:is(.light)_&]:bg-[#F9FAFB] hover:bg-primary-emerald/15 [:is(.light)_&]:hover:bg-[#111827] hover:text-primary-emerald [:is(.light)_&]:hover:text-white text-on-surface-variant [:is(.light)_&]:text-[#374151] border border-on-surface/10 [:is(.light)_&]:border-[#E5E7EB] hover:border-primary-emerald/30 [:is(.light)_&]:hover:border-[#111827] transition-colors cursor-pointer"
-                        >
-                          {tab.label}
-                        </button>
-                      ))}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {[
+                          { id: "modal-overview", label: isEn ? "01 Overview & Why" : "01 개요 & 동기" },
+                          { id: "modal-build", label: isEn ? "02 What I Built" : "02 개발 내용" },
+                          { id: "modal-troubleshooting", label: isEn ? "03 Problems & Fixes" : "03 문제와 해결" },
+                          ...(selectedProject.learnings
+                            ? [{ id: "modal-learned", label: isEn ? "04 What I Learned" : "04 배운 점" }]
+                            : []),
+                        ].map(tab => (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => scrollToSection(tab.id)}
+                            className="font-mono text-xs px-3 py-1.5 rounded-lg bg-surface-high/60 [:is(.light)_&]:bg-[#F9FAFB] hover:bg-primary-emerald/15 [:is(.light)_&]:hover:bg-[#111827] hover:text-primary-emerald [:is(.light)_&]:hover:text-white text-on-surface-variant [:is(.light)_&]:text-[#374151] border border-on-surface/10 [:is(.light)_&]:border-[#E5E7EB] hover:border-primary-emerald/30 [:is(.light)_&]:hover:border-[#111827] transition-colors cursor-pointer"
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
+                      <span className="text-[11px] font-mono text-on-surface-variant/70 [:is(.light)_&]:text-[#6B7280]">
+                        {isEn ? "Highlight any text to Ask AI" : "텍스트를 드래그해 Ask AI로 바로 물어보세요"}
+                      </span>
                     </div>
                   </div>
 
@@ -503,9 +516,9 @@ export function Projects({
                           {selectedProject.description}
                         </p>
                         <div className="modal-card rounded-2xl p-6">
-                          <div className="font-mono text-xs text-primary-emerald [:is(.light)_&]:text-indigo-600 tracking-widest mb-2">01 · WHY</div>
+                          <div className="font-mono text-xs text-primary-emerald [:is(.light)_&]:text-[#52525B] tracking-widest mb-2">01 · WHY</div>
                           <h4 className="font-display text-lg font-bold mb-3 text-on-surface">
-                            {isEn ? "Motivation" : "개발 동기"}
+                            {isEn ? "Why I Built It" : "개발 동기"}
                           </h4>
                           <p className="text-on-surface/90 [:is(.light)_&]:text-[#374151] leading-7 text-sm md:text-[15px]">
                             {selectedProject.motivation}
@@ -572,7 +585,7 @@ export function Projects({
                     <section id="modal-build">
                       <div className="flex items-end justify-between gap-4 mb-6">
                         <div>
-                          <div className="font-mono text-xs text-primary-emerald [:is(.light)_&]:text-violet-600 tracking-widest mb-1.5">02 · BUILD</div>
+                          <div className="font-mono text-xs text-primary-emerald [:is(.light)_&]:text-[#52525B] tracking-widest mb-1.5">02 · BUILD</div>
                           <h4 className="font-display text-2xl font-bold text-on-surface">
                             {isEn ? "What I Built" : "개발 내용"}
                           </h4>
@@ -627,11 +640,11 @@ export function Projects({
                     <section id="modal-troubleshooting">
                       <div className="flex items-end justify-between gap-4 mb-6">
                         <div>
-                          <div className="font-mono text-xs text-primary-emerald [:is(.light)_&]:text-orange-600 tracking-widest mb-1.5">
-                            03 · TROUBLESHOOTING
+                          <div className="font-mono text-xs text-primary-emerald [:is(.light)_&]:text-[#52525B] tracking-widest mb-1.5">
+                            {isEn ? "03 · PROBLEMS & FIXES" : "03 · TROUBLESHOOTING"}
                           </div>
                           <h4 className="font-display text-2xl font-bold text-on-surface">
-                            {isEn ? "Troubleshooting" : "문제와 해결"}
+                            {isEn ? "Problems & Fixes" : "문제와 해결"}
                           </h4>
                         </div>
                         <span className="font-mono text-xs text-on-surface-variant [:is(.light)_&]:text-[#71717A]">
@@ -693,11 +706,11 @@ export function Projects({
                     {selectedProject.learnings && (
                       <section id="modal-learned">
                         <div className="mb-6">
-                          <div className="font-mono text-xs text-primary-emerald [:is(.light)_&]:text-emerald-600 tracking-widest mb-1.5">
+                          <div className="font-mono text-xs text-primary-emerald [:is(.light)_&]:text-[#52525B] tracking-widest mb-1.5">
                             04 · LEARNED
                           </div>
                           <h4 className="font-display text-2xl font-bold text-on-surface">
-                            {isEn ? "Key Takeaways" : "배운 점"}
+                            {isEn ? "What I Learned" : "배운 점"}
                           </h4>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

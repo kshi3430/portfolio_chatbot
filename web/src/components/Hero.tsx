@@ -75,9 +75,9 @@ export function Hero() {
             >
               {isEn ? (
                 <>
-                  Even a one-line feature <br />
+                  Behind every simple AI feature <br />
                   <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary-emerald to-primary-glow [:is(.light)_&]:from-[#18181B] [:is(.light)_&]:via-[#3F3F46] [:is(.light)_&]:to-[#71717A]">
-                    rests on decisions that take far more than a line.
+                    are many careful design choices.
                   </span>
                 </>
               ) : (
@@ -97,7 +97,7 @@ export function Hero() {
               className="text-on-surface-variant [:is(.light)_&]:text-[#374151] text-base md:text-[17px] max-w-2xl leading-[1.9]"
             >
               {isEn
-                ? "When building AI features, I start by deciding what to delegate to the model and where to verify results in code. I measure how context and validation choices affect accuracy, consistency, latency, and API cost to design the right architecture for each project."
+                ? "When I build AI features, I first decide what the AI model should handle and what my code should check. I test how input data and checks change accuracy, stability, speed, and API cost to find the best setup for each project."
                 : "AI 기능을 만들 때는 모델에 어디까지 판단을 맡기고, 어느 지점에서 코드로 결과를 검증할지부터 고민합니다. 모델에 주는 정보와 검증 방식에 따라 응답의 정확도·일관성, 속도와 호출 비용이 어떻게 달라지는지 직접 확인하며 프로젝트에 맞는 구조를 찾아갑니다."}
             </motion.p>
           </div>
