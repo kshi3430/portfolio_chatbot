@@ -64,6 +64,8 @@ try:
         QA_PROMPT_TEMPLATE,
         BASELINE_SYSTEM_PROMPT,
         PORTFOLIO_BASE_SUMMARY,
+        format_question_with_quote,
+        format_quote_section,
     )
 except ImportError:
     from prompts import (
@@ -88,6 +90,8 @@ except ImportError:
         QA_PROMPT_TEMPLATE,
         BASELINE_SYSTEM_PROMPT,
         PORTFOLIO_BASE_SUMMARY,
+        format_question_with_quote,
+        format_quote_section,
     )
 
 
@@ -200,6 +204,7 @@ class PortfolioGraphState(TypedDict):
     """LangGraph 워크플로 상태 스키마"""
     question: str
     history: List[Dict[str, str]]
+    quote: Optional[Dict[str, Any]]
     ui_lang: str
     response_lang: str
     detail_requested: bool
@@ -1271,6 +1276,7 @@ class RAGEngine:
         raw_style: str,
         raw_ui_target: str = "none",
         search_keywords: str = "",
+        quote: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """
         단방향 안전장치:
@@ -1325,6 +1331,28 @@ class RAGEngine:
             )
             target_project = "none"
 
+        # 포트폴리오 화면에서 직접 드래그한 인용문(quote)이 있으면 비속어를 제외하고 out_of_scope/chitchat 차단 방지
+        has_quote = bool(quote and str(quote.get("text") or "").strip())
+        if has_quote and quote is not None:
+            source_lower = str(quote.get("source") or "").strip().lower()
+            quote_text_lower = str(quote.get("text") or "").strip().lower()
+            is_specific_term = quote_text_lower not in ("jichini", "지치니", "capteam", "캡팀")
+            if "jichini" in source_lower:
+                target_project = "project-jichini"
+                if intent in ("out_of_scope", "chitchat", "personal_tmi") or (
+                    is_specific_term and intent == "project_overview"
+                ):
+                    intent = "project_deep_dive"
+            elif "capteam" in source_lower:
+                target_project = "project-capteam"
+                if intent in ("out_of_scope", "chitchat", "personal_tmi") or (
+                    is_specific_term and intent == "project_overview"
+                ):
+                    intent = "project_deep_dive"
+            elif intent in ("out_of_scope", "chitchat"):
+                intent = "career_profile"
+                target_project = "none"
+
         # 프로젝트명이 명시되어 있으면 target_project 보강/전환 (단, personal_tmi는 제외)
         if intent in ("project_overview", "project_deep_dive"):
             inferred_project = self._infer_project_from_text(question, history)
@@ -1373,7 +1401,10 @@ class RAGEngine:
         }
 
     def _semantic_classify_fallback(
-        self, question: str, history: List[Dict[str, str]]
+        self,
+        question: str,
+        history: List[Dict[str, str]],
+        quote: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """
         TYPESAFE_API_KEY 미설정 또는 Jev 호출 실패 시 동작하는 경량 의미 기반 JSON 분류기.
@@ -1410,7 +1441,11 @@ JSON 스키마:
 4. search_keywords:
 구어체/초단문/대명사 질문을 문서(포트폴리오·개인정보) 검색에 유리한 핵심 단어 4~8개로 확장한 공백 구분 문자열."""
 
-        user_prompt = f"이전 대화:\n{self._format_history(history, limit=4)}\n\n현재 질문: {question}"
+        quote_prefix = ""
+        if quote and str(quote.get("text") or "").strip():
+            q_src = str(quote.get("source") or "").strip() or "포트폴리오 메인 화면"
+            quote_prefix = f'[포트폴리오 인용({q_src}): "{str(quote["text"]).strip()}"]\n'
+        user_prompt = f"이전 대화:\n{self._format_history(history, limit=4)}\n\n현재 질문: {quote_prefix}{question}"
 
         try:
             response = self.client.chat.completions.create(
@@ -1434,6 +1469,7 @@ JSON 스키마:
                 raw_project=str(parsed.get("target_project", "none")),
                 raw_style=str(parsed.get("response_style", "normal")),
                 search_keywords=str(parsed.get("search_keywords", "")),
+                quote=quote,
             )
             guarded["classified_by"] = f"semantic_llm({self.upstage_model})"
             return guarded
@@ -1444,17 +1480,32 @@ JSON 스키마:
             return rule_res
 
     def classify_with_jev(
-        self, question: str, history: List[Dict[str, str]]
+        self,
+        question: str,
+        history: List[Dict[str, str]],
+        quote: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """TypeSafe Jev (system_one) 우선 호출, 미설정 시 경량 의미 기반 분류기로 라우팅합니다."""
         self.ensure_jev_client()
         if self.jev_client is not None and Choice is not None:
             try:
-                response = self.jev_client.system_one(
-                    state={
+                has_quote = bool(quote and str(quote.get("text") or "").strip())
+                if has_quote and quote is not None:
+                    q_text = str(quote["text"]).strip()
+                    q_src = str(quote.get("source") or "").strip() or "포트폴리오 메인 화면"
+                    jev_question = f'[포트폴리오 인용({q_src}): "{q_text}"] {question}'
+                    jev_state: Dict[str, Any] = {
+                        "current_question": jev_question,
+                        "selected_quote": f'{q_src}: "{q_text}"',
+                        "recent_history": self._format_history(history, limit=6),
+                    }
+                else:
+                    jev_state = {
                         "current_question": question,
                         "recent_history": self._format_history(history, limit=6),
-                    },
+                    }
+                response = self.jev_client.system_one(
+                    state=jev_state,
                     questions={
                         "intent": Choice(
                             instructions=JEV_INTENT_INSTRUCTIONS,
@@ -1488,13 +1539,14 @@ JSON 스키마:
                     raw_style=style_ans.choice,
                     raw_ui_target=ui_target_ans.choice,
                     search_keywords="",
+                    quote=quote,
                 )
                 guarded["classified_by"] = f"typesafe_jev({response.model})"
                 return guarded
             except Exception as e:
                 print(f"⚠️  TypeSafe Jev 호출 실패, 의미 기반 폴백 분류기로 전환합니다: {e}")
 
-        return self._semantic_classify_fallback(question, history)
+        return self._semantic_classify_fallback(question, history, quote=quote)
 
     def _build_retrieval_query(
         self,
@@ -1504,8 +1556,9 @@ JSON 스키마:
         search_keywords: str = "",
         intent: IntentType = "career_profile",
         ui_target: UITargetType = "none",
+        quote: Optional[Dict[str, Any]] = None,
     ) -> str:
-        """분류기가 추출한 대상 프로젝트와 검색 확장 키워드(또는 초단문 시드)를 결합합니다."""
+        """분류기가 추출한 대상 프로젝트와 검색 확장 키워드(또는 초단문 시드), 인용문을 결합합니다."""
         project_hint = ""
         if target_project == "project-jichini":
             project_hint = "JICHINI 지치니 프로젝트 "
@@ -1514,12 +1567,18 @@ JSON 스키마:
         elif target_project == "both":
             project_hint = "JICHINI CapTeam 프로젝트 비교 "
 
+        quote_hint = ""
+        if quote and str(quote.get("text") or "").strip():
+            q_src = str(quote.get("source") or "").strip()
+            q_text = str(quote["text"]).strip()
+            quote_hint = f"{q_src} {q_text} ".strip() + " "
+
         kw_suffix = search_keywords.strip()
         if kw_suffix:
-            return f"{project_hint}{question} {kw_suffix}".strip()
+            return f"{project_hint}{quote_hint}{question} {kw_suffix}".strip()
 
         if not history:
-            return f"{project_hint}{question}".strip()
+            return f"{project_hint}{quote_hint}{question}".strip()
 
         lowered = question.lower()
         is_switch = any(
@@ -1527,7 +1586,7 @@ JSON 스키마:
             for cue in ("다른 프로젝트", "그 외 프로젝트", "나머지 프로젝트", "반대 프로젝트", "거기 말고", "그거 말고")
         )
         if is_switch:
-            return f"{project_hint}{question}".strip()
+            return f"{project_hint}{quote_hint}{question}".strip()
 
         needs_context = len(question.strip()) < 25 or any(
             pronoun in question
@@ -1540,9 +1599,9 @@ JSON 스키마:
                 if item.get("role") == "user" and item.get("content", "").strip()
             ]
             context_prefix = " ".join(recent_user_msgs[-2:])
-            return f"{project_hint}{context_prefix} {question}".strip()
+            return f"{project_hint}{quote_hint}{context_prefix} {question}".strip()
 
-        return f"{project_hint}{question}".strip()
+        return f"{project_hint}{quote_hint}{question}".strip()
 
     # =====================================================================
     # 2단계: Hard Isolation이 적용된 Hybrid Search (Chroma Dense + Kiwi BM25)
@@ -1768,7 +1827,8 @@ JSON 스키마:
     def _node_classify_input(self, state: PortfolioGraphState) -> Dict[str, Any]:
         question = state["question"]
         history = state.get("history") or []
-        classification = self.classify_with_jev(question, history)
+        quote = state.get("quote")
+        classification = self.classify_with_jev(question, history, quote=quote)
         search_keywords = classification.get("search_keywords", "")
         retrieval_query = self._build_retrieval_query(
             question=question,
@@ -1777,6 +1837,7 @@ JSON 스키마:
             search_keywords=search_keywords,
             intent=classification["intent"],
             ui_target=classification.get("ui_target", "none"),
+            quote=quote,
         )
         return {
             "intent": classification["intent"],
@@ -1820,9 +1881,15 @@ JSON 스키마:
         intent: IntentType,
         target_project: TargetProjectType,
         question: str,
+        quote: Optional[Dict[str, Any]] = None,
     ) -> int:
         if intent == "personal_tmi":
             return 5
+        has_main_page_quote = bool(
+            quote and str(quote.get("text") or "").strip() and not str(quote.get("source") or "").strip()
+        )
+        if has_main_page_quote:
+            return 8
         lowered = (question or "").lower()
         compound_cues = (
             "이랑", "하고", "같이", "비교", "차이", "및", "둘 다", "모두",
@@ -1905,7 +1972,12 @@ JSON 스키마:
 
     def _node_hybrid_retrieve(self, state: PortfolioGraphState) -> Dict[str, Any]:
         intent = state["intent"]
-        effective_k = self._resolve_effective_k(intent, state["target_project"], state["question"])
+        effective_k = self._resolve_effective_k(
+            intent,
+            state["target_project"],
+            state["question"],
+            quote=state.get("quote"),
+        )
         docs = self.hybrid_search(
             query=state["retrieval_query"],
             intent=intent,
@@ -1933,6 +2005,7 @@ JSON 스키마:
         context: str,
         response_lang: str = "ko",
         detail_requested: bool = False,
+        quote: Optional[Dict[str, Any]] = None,
     ) -> List[Dict[str, str]]:
         system_prompt = INTENT_SYSTEM_PROMPTS.get(intent_key, BASELINE_SYSTEM_PROMPT)
         if response_lang == "en":
@@ -1945,6 +2018,7 @@ JSON 스키마:
         detail_instruction = DETAIL_MODE_INSTRUCTION if detail_requested else CONCISE_MODE_INSTRUCTION
         language_instruction = ENGLISH_QA_INSTRUCTION if response_lang == "en" else KOREAN_QA_INSTRUCTION
         answer_cue = "Answer:" if response_lang == "en" else "답변:"
+        quote_section = format_quote_section(quote, response_lang=response_lang)
         prompt = QA_PROMPT_TEMPLATE.format(
             intent=intent_key,
             target_project=target_project,
@@ -1952,7 +2026,8 @@ JSON 스키마:
             detail_instruction=detail_instruction,
             history=self._format_history(history),
             context=context,
-            question=question,
+            quote_section=quote_section,
+            question=format_question_with_quote(question, quote, response_lang=response_lang),
             language_instruction=language_instruction,
             answer_cue=answer_cue,
         )
@@ -1980,6 +2055,7 @@ JSON 스키마:
             context=state.get("context", ""),
             response_lang=response_lang,
             detail_requested=detail_requested,
+            quote=state.get("quote"),
         )
         response = self.client.chat.completions.create(
             model=self.upstage_model,
@@ -2275,6 +2351,7 @@ JSON 스키마:
         question: str,
         history: List[Dict[str, str]] | None = None,
         ui_lang: str = "ko",
+        quote: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """
         LangGraph 파이프라인을 실행하여 질문에 대한 답변과 출처, 분류 메타데이터를 반환합니다.
@@ -2288,6 +2365,7 @@ JSON 스키마:
         initial_state: PortfolioGraphState = {
             "question": question,
             "history": history or [],
+            "quote": quote,
             "ui_lang": ui_lang,
             "response_lang": response_lang,
             "detail_requested": detail_requested,
@@ -2327,6 +2405,7 @@ JSON 스키마:
         question: str,
         history: List[Dict[str, str]] | None = None,
         ui_lang: str = "ko",
+        quote: Optional[Dict[str, Any]] = None,
     ):
         """
         Jev 분류 및 Hybrid Search 후 화면 이동(navigate) 이벤트와 LLM 토큰을 순차 스트리밍합니다.
@@ -2334,7 +2413,7 @@ JSON 스키마:
         safe_history = history or []
         response_lang = self._detect_response_language(question, ui_lang=ui_lang)
         detail_requested = self._is_detail_requested(question)
-        classified = self._node_classify_input({"question": question, "history": safe_history})
+        classified = self._node_classify_input({"question": question, "history": safe_history, "quote": quote})
         intent: IntentType = classified["intent"]
         target_project: TargetProjectType = classified["target_project"]
         response_style: ResponseStyleType = classified["response_style"]
@@ -2364,7 +2443,7 @@ JSON 스키마:
             temperature = 0.55
             max_tokens = 300
         else:
-            effective_k = self._resolve_effective_k(intent, target_project, question)
+            effective_k = self._resolve_effective_k(intent, target_project, question, quote=quote)
             docs = self.hybrid_search(
                 query=classified["retrieval_query"],
                 intent=intent,
@@ -2389,6 +2468,7 @@ JSON 스키마:
                 context=context,
                 response_lang=response_lang,
                 detail_requested=detail_requested,
+                quote=quote,
             )
             temperature = 0.35
             max_tokens = 900 if detail_requested else 500

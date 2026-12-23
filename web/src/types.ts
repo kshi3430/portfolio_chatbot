@@ -12,11 +12,18 @@ export interface ChatSource {
   category?: string;
 }
 
+export interface ChatQuote {
+  id: number;
+  text: string;
+  projectTitle?: string | null;
+}
+
 export interface ChatMessage {
   id: string;
   role: "user" | "model";
   text: string;
   timestamp: Date;
+  quote?: { text: string; projectTitle?: string | null };
   navLabel?: string;
   navigation?: PortfolioNavigation;
   sources?: ChatSource[];

@@ -366,10 +366,10 @@ export function Projects({
             const isCapTeam = project.id === "capteam";
             const lightAccent = isCapTeam
               ? {
-                  glowBg: "[:is(.light)_&]:from-indigo-500/0 [:is(.light)_&]:via-indigo-500/0 [:is(.light)_&]:to-indigo-500/[0.04]",
+                  glowBg: "[:is(.light)_&]:from-lime-400/0 [:is(.light)_&]:via-green-400/0 [:is(.light)_&]:to-lime-400/[0.08]",
                   orb: "[:is(.light)_&]:hidden",
-                  badge: "[:is(.light)_&]:text-indigo-700 [:is(.light)_&]:bg-indigo-50 [:is(.light)_&]:border-indigo-200 [:is(.light)_&]:group-hover:border-indigo-300 [:is(.light)_&]:group-hover:bg-indigo-100/70",
-                  titleHover: "[:is(.light)_&]:group-hover:text-indigo-700",
+                  badge: "[:is(.light)_&]:text-green-700 [:is(.light)_&]:bg-green-50 [:is(.light)_&]:border-green-200 [:is(.light)_&]:group-hover:border-green-300 [:is(.light)_&]:group-hover:bg-green-100/70",
+                  titleHover: "[:is(.light)_&]:group-hover:text-green-500",
                   arrow: "[:is(.light)_&]:border-[#E5E7EB] [:is(.light)_&]:bg-[#F9FAFB] [:is(.light)_&]:text-[#111827] [:is(.light)_&]:group-hover:bg-[#111827] [:is(.light)_&]:group-hover:text-white [:is(.light)_&]:group-hover:border-[#111827] [:is(.light)_&]:group-hover:shadow-none",
                 }
               : {

@@ -2,10 +2,17 @@ import React from "react";
 import { PortfolioNavigation, SkillGroup } from "../types";
 import { motion } from "motion/react";
 import { useLanguage } from "../i18n";
+import pythonIcon from "../assets/icons/python.svg";
+import langchainIcon from "../assets/icons/langchain.svg";
+import langgraphIcon from "../assets/icons/langgraph.svg";
+import langsmithIcon from "../assets/icons/langsmith.svg";
+import pytorchIcon from "../assets/icons/pytorch.svg";
+import fastapiIcon from "../assets/icons/fastapi.svg";
+import dockerIcon from "../assets/icons/docker.svg";
+import postgresqlIcon from "../assets/icons/postgresql.svg";
 
 type TechStackGroup = SkillGroup & {
   subtitle: { ko: string; en: string };
-  accent?: boolean;
 };
 
 const SKILL_GROUPS: TechStackGroup[] = [
@@ -16,7 +23,6 @@ const SKILL_GROUPS: TechStackGroup[] = [
       en: "Main tools I use to build AI workflows and RAG systems",
     },
     skills: ["Python", "LangChain", "LangGraph", "LangSmith"],
-    accent: true,
   },
   {
     category: "Also Used",
@@ -28,11 +34,15 @@ const SKILL_GROUPS: TechStackGroup[] = [
   },
 ];
 
-const PRIMARY_TAG_LIGHT_ACCENTS: Record<string, string> = {
-  Python: "[:is(.light)_&]:bg-indigo-50 [:is(.light)_&]:text-indigo-700 [:is(.light)_&]:border-indigo-200",
-  LangChain: "[:is(.light)_&]:bg-emerald-50 [:is(.light)_&]:text-emerald-700 [:is(.light)_&]:border-emerald-200",
-  LangGraph: "[:is(.light)_&]:bg-violet-50 [:is(.light)_&]:text-violet-700 [:is(.light)_&]:border-violet-200",
-  LangSmith: "[:is(.light)_&]:bg-rose-50 [:is(.light)_&]:text-rose-700 [:is(.light)_&]:border-rose-200",
+const SKILL_ICONS: Record<string, string> = {
+  Python: pythonIcon,
+  LangChain: langchainIcon,
+  LangGraph: langgraphIcon,
+  LangSmith: langsmithIcon,
+  PyTorch: pytorchIcon,
+  FastAPI: fastapiIcon,
+  Docker: dockerIcon,
+  PostgreSQL: postgresqlIcon,
 };
 
 export function Skills({
@@ -91,13 +101,15 @@ export function Skills({
                   {group.skills.map((skill) => (
                     <span
                       key={skill}
-                      className={`font-mono text-sm px-4 py-2 rounded-xl border transition-colors ${
-                        group.accent
-                          ? `bg-primary-emerald/10 text-primary-glow border-primary-emerald/25 ${PRIMARY_TAG_LIGHT_ACCENTS[skill] || "[:is(.light)_&]:bg-[#F9FAFB] [:is(.light)_&]:text-[#111827] [:is(.light)_&]:border-[#E5E7EB]"}`
-                          : "bg-surface-high/60 [:is(.light)_&]:bg-[#F9FAFB] text-on-surface [:is(.light)_&]:text-[#374151] border-white/10 [:is(.light)_&]:border-[#E5E7EB]"
-                      }`}
+                      className="inline-flex items-center gap-2.5 font-mono text-sm px-4 py-2.5 rounded-xl border transition-colors bg-surface-high/60 [:is(.light)_&]:bg-[#F9FAFB] [:is(.light)_&]:hover:bg-white text-on-surface [:is(.light)_&]:text-[#111827] border-white/10 [:is(.light)_&]:border-[#E5E7EB] [:is(.light)_&]:hover:border-[#D1D5DB]"
                     >
-                      {skill}
+                      <img
+                        src={SKILL_ICONS[skill]}
+                        alt=""
+                        aria-hidden="true"
+                        className="w-[18px] h-[18px] object-contain shrink-0"
+                      />
+                      <span>{skill}</span>
                     </span>
                   ))}
                 </div>

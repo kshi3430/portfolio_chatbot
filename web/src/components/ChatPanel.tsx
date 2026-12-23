@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
-import { ChatMessage, ChatSource, PortfolioNavigation } from "../types";
+import { ChatMessage, ChatQuote, ChatSource, PortfolioNavigation } from "../types";
 import { Language, useLanguage } from "../i18n";
-import { Send, Bot, User, AlertCircle, RefreshCw, X, MapPin, ChevronRight, FileText } from "lucide-react";
+import { Send, Bot, User, AlertCircle, RefreshCw, X, MapPin, ChevronRight, FileText, CornerDownRight } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 
 const CHAT_HISTORY_STORAGE_KEY = "portfolio-chat-history";
@@ -461,13 +461,13 @@ function getInitialMessages(): ChatMessage[] {
 export function ChatPanel({
   onClose,
   onNavigate,
-  pendingPrompt,
-  onPendingPromptConsumed,
+  attachedQuote,
+  onClearQuote,
 }: {
   onClose?: () => void;
   onNavigate?: (nav: PortfolioNavigation) => void;
-  pendingPrompt?: { id: number; text: string } | null;
-  onPendingPromptConsumed?: () => void;
+  attachedQuote?: ChatQuote | null;
+  onClearQuote?: () => void;
 }) {
   const { lang, isEn } = useLanguage();
   const [messages, setMessages] = useState<ChatMessage[]>(() => getInitialMessages());
@@ -476,7 +476,7 @@ export function ChatPanel({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const lastProcessedPromptIdRef = useRef<number | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -486,24 +486,47 @@ export function ChatPanel({
     inMemoryMessages = messages.slice(-40);
   }, [messages]);
 
-  const handleSendMessage = async (textToSend: string) => {
-    if (!textToSend.trim() || isLoading) return;
+  useEffect(() => {
+    if (!attachedQuote) return;
+    const frameId = window.requestAnimationFrame(() => {
+      inputRef.current?.focus();
+    });
+    return () => window.cancelAnimationFrame(frameId);
+  }, [attachedQuote?.id]);
+
+  const handleSendMessage = async (textToSend: string, quoteToSend?: ChatQuote | null) => {
+    const trimmed = textToSend.trim();
+    if ((!trimmed && !quoteToSend) || isLoading) return;
+
+    const visibleText = trimmed || (isEn ? "Explain this." : "이 부분에 대해 쉽게 설명해 줘");
+    const quotePayload = quoteToSend
+      ? {
+          text: quoteToSend.text.trim(),
+          source: quoteToSend.projectTitle || null,
+        }
+      : null;
 
     const suppressAutoNavigate =
       /(넘어가지|이동하지|열지\s*마|화면\s*고정|\b(?:don'?t|do not)\s+(?:navigate|scroll|open|move|jump)\b)/i.test(
-        textToSend
+        visibleText
       );
 
     setErrorMessage(null);
     const userMsg: ChatMessage = {
       id: `user-${Date.now()}`,
       role: "user",
-      text: textToSend,
+      text: visibleText,
       timestamp: new Date(),
+      ...(quoteToSend
+        ? { quote: { text: quoteToSend.text, projectTitle: quoteToSend.projectTitle } }
+        : {}),
     };
 
     setMessages((prev) => [...prev, userMsg]);
     setInputValue("");
+    if (quoteToSend) {
+      onClearQuote?.();
+    }
     setIsLoading(true);
     // 사용자가 새 질문을 보낼 때만 1회 스크롤하고, 답변 스트리밍 중에는 스크롤을 강제로 끌어내리지 않습니다.
     window.requestAnimationFrame(() => scrollToBottom());
@@ -513,10 +536,17 @@ export function ChatPanel({
       const historyPayload = messages
         .filter((msg) => msg.id !== "welcome")
         .slice(-10)
-        .map((msg) => ({
-          role: msg.role === "model" ? "assistant" : "user",
-          content: msg.text,
-        }));
+        .map((msg) => {
+          const priorQuoteTag = msg.quote
+            ? msg.quote.projectTitle
+              ? `[${msg.quote.projectTitle} · "${msg.quote.text}"]\n`
+              : `["${msg.quote.text}"]\n`
+            : "";
+          return {
+            role: msg.role === "model" ? "assistant" : "user",
+            content: `${priorQuoteTag}${msg.text}`,
+          };
+        });
 
       const res = await fetch("/api/chat", {
         method: "POST",
@@ -524,7 +554,8 @@ export function ChatPanel({
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          message: textToSend,
+          message: visibleText,
+          quote: quotePayload,
           history: historyPayload,
           lang,
           stream: true,
@@ -670,20 +701,9 @@ export function ChatPanel({
     }
   };
 
-  const handleSendMessageRef = useRef(handleSendMessage);
-  handleSendMessageRef.current = handleSendMessage;
-
-  useEffect(() => {
-    if (!pendingPrompt || isLoading) return;
-    if (lastProcessedPromptIdRef.current === pendingPrompt.id) return;
-    lastProcessedPromptIdRef.current = pendingPrompt.id;
-    onPendingPromptConsumed?.();
-    handleSendMessageRef.current(pendingPrompt.text);
-  }, [pendingPrompt, isLoading, onPendingPromptConsumed]);
-
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    handleSendMessage(inputValue);
+    handleSendMessage(inputValue, attachedQuote);
   };
 
   return (
@@ -726,7 +746,26 @@ export function ChatPanel({
 
               <div className={isModel ? "min-w-0 flex-1" : "min-w-0 flex flex-col items-end"}>
                 <div className={`rounded-2xl ${isModel ? "px-4 py-3.5 text-[14.5px] sm:text-[15px] leading-[1.75] tracking-[0.005em] bg-surface-base [:is(.light)_&]:bg-[#F9FAFB] border border-white/5 [:is(.light)_&]:border-[#E5E7EB] text-on-surface/90 [:is(.light)_&]:text-[#374151] font-normal overflow-hidden break-words [overflow-wrap:anywhere]" : "w-fit max-w-full rounded-tr-sm px-3.5 py-2.5 text-[14px] leading-[1.6] bg-[#111827] text-white font-sans font-normal whitespace-pre-wrap break-words shadow-xs"}`}>
-                  {isModel ? <RichMessageContent text={displayText} isEn={isEn} /> : displayText}
+                  {isModel ? (
+                    <RichMessageContent text={displayText} isEn={isEn} />
+                  ) : (
+                    <>
+                      {msg.quote && (
+                        <div className="border-l-2 border-white/35 pl-2.5 mb-1.5 text-[12px] leading-snug text-white/75 flex items-start gap-1.5">
+                          <CornerDownRight className="w-3 h-3 shrink-0 mt-0.5 text-white/60" />
+                          <span className="line-clamp-2 min-w-0">
+                            {msg.quote.projectTitle ? (
+                              <span className="font-mono text-[11px] text-white/85 mr-1">
+                                {msg.quote.projectTitle} ·
+                              </span>
+                            ) : null}
+                            &ldquo;{msg.quote.text}&rdquo;
+                          </span>
+                        </div>
+                      )}
+                      <div>{displayText}</div>
+                    </>
+                  )}
                 </div>
                 {isModel && (msg.navLabel || (msg.sources && msg.sources.length > 0)) && (
                   <div className="flex flex-col items-start">
@@ -795,31 +834,71 @@ export function ChatPanel({
       </div>
 
       {/* Message Input Box */}
-      <form onSubmit={handleFormSubmit} className="p-4 bg-surface-dim [:is(.light)_&]:bg-[#F9FAFB] border-t border-white/5 [:is(.light)_&]:border-[#E5E7EB] flex gap-2">
-        <input
-          type="text"
-          value={inputValue}
-          onChange={(e) => setInputValue(e.target.value)}
-          placeholder={
-            isLoading
-              ? isEn
-                ? "Waiting for response..."
-                : "답변 대기 중..."
-              : isEn
-                ? "Ask me anything..."
-                : "궁금한 것을 물어보세요..."
-          }
-          disabled={isLoading}
-          className="flex-1 bg-surface-low [:is(.light)_&]:bg-white border border-white/5 [:is(.light)_&]:border-[#E5E7EB] rounded-xl px-4 py-3 text-[14.5px] sm:text-[15px] text-on-surface placeholder:text-on-surface-variant/40 [:is(.light)_&]:placeholder:text-[#71717A] focus:outline-none focus:border-primary-emerald/40 [:is(.light)_&]:focus:border-[#111827] disabled:opacity-50"
-        />
-        <button
-          type="submit"
-          disabled={!inputValue.trim() || isLoading}
-          className="bg-primary-emerald [:is(.light)_&]:bg-[#111827] hover:bg-primary-glow [:is(.light)_&]:hover:bg-[#1F2937] text-void [:is(.light)_&]:text-white font-bold p-3 rounded-xl disabled:opacity-50 transition-colors flex items-center justify-center shrink-0 cursor-pointer"
-        >
-          <Send className="w-4 h-4" />
-        </button>
-      </form>
+      <div className="p-4 bg-surface-dim [:is(.light)_&]:bg-[#F9FAFB] border-t border-white/5 [:is(.light)_&]:border-[#E5E7EB] space-y-2.5">
+        <AnimatePresence initial={false}>
+          {attachedQuote && (
+            <motion.div
+              data-attached-quote="true"
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 4 }}
+              transition={{ duration: 0.14 }}
+              className="flex items-start gap-2 rounded-xl bg-surface-low [:is(.light)_&]:bg-white border border-white/10 [:is(.light)_&]:border-[#E5E7EB] px-3 py-2 text-xs"
+            >
+              <CornerDownRight className="w-3.5 h-3.5 text-on-surface-variant [:is(.light)_&]:text-[#6B7280] shrink-0 mt-0.5" />
+              <div className="flex-1 min-w-0 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                {attachedQuote.projectTitle && (
+                  <span className="font-mono text-[10.5px] font-medium px-1.5 py-0.5 rounded bg-surface-high [:is(.light)_&]:bg-[#F3F4F6] text-on-surface [:is(.light)_&]:text-[#111827] shrink-0">
+                    {attachedQuote.projectTitle}
+                  </span>
+                )}
+                <span className="text-on-surface/85 [:is(.light)_&]:text-[#374151] line-clamp-2 break-words">
+                  &ldquo;{attachedQuote.text}&rdquo;
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => onClearQuote?.()}
+                className="text-on-surface-variant/60 [:is(.light)_&]:text-[#71717A] hover:text-on-surface [:is(.light)_&]:hover:text-[#111827] shrink-0 p-0.5 cursor-pointer"
+                title={isEn ? "Remove quote" : "인용 제거"}
+                aria-label={isEn ? "Remove quote" : "인용 제거"}
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <form onSubmit={handleFormSubmit} className="flex gap-2">
+          <input
+            ref={inputRef}
+            type="text"
+            value={inputValue}
+            onChange={(e) => setInputValue(e.target.value)}
+            placeholder={
+              isLoading
+                ? isEn
+                  ? "Waiting for response..."
+                  : "답변 대기 중..."
+                : attachedQuote
+                  ? isEn
+                    ? "Ask about the selected text..."
+                    : "선택한 내용에 대해 질문을 입력하세요..."
+                  : isEn
+                    ? "Ask me anything..."
+                    : "궁금한 것을 물어보세요..."
+            }
+            disabled={isLoading}
+            className="flex-1 bg-surface-low [:is(.light)_&]:bg-white border border-white/5 [:is(.light)_&]:border-[#E5E7EB] rounded-xl px-4 py-3 text-[14.5px] sm:text-[15px] text-on-surface placeholder:text-on-surface-variant/40 [:is(.light)_&]:placeholder:text-[#71717A] focus:outline-none focus:border-primary-emerald/40 [:is(.light)_&]:focus:border-[#111827] disabled:opacity-50"
+          />
+          <button
+            type="submit"
+            disabled={(!inputValue.trim() && !attachedQuote) || isLoading}
+            className="bg-primary-emerald [:is(.light)_&]:bg-[#111827] hover:bg-primary-glow [:is(.light)_&]:hover:bg-[#1F2937] text-void [:is(.light)_&]:text-white font-bold p-3 rounded-xl disabled:opacity-50 transition-colors flex items-center justify-center shrink-0 cursor-pointer"
+          >
+            <Send className="w-4 h-4" />
+          </button>
+        </form>
+      </div>
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { Projects } from "./components/Projects";
 import { Experience } from "./components/Experience";
 import { Skills } from "./components/Skills";
 import { ChatPanel } from "./components/ChatPanel";
-import { PortfolioNavigation } from "./types";
+import { ChatQuote, PortfolioNavigation } from "./types";
 import { useLanguage } from "./i18n";
 import { Bot, X } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
@@ -62,7 +62,7 @@ export default function App() {
     top: number;
     projectTitle: string | null;
   } | null>(null);
-  const [pendingPrompt, setPendingPrompt] = useState<{ id: number; text: string } | null>(null);
+  const [attachedQuote, setAttachedQuote] = useState<ChatQuote | null>(null);
   const highlightTimerRef = useRef<number | null>(null);
   const fabButtonRef = useRef<HTMLButtonElement | null>(null);
   const activeProjectTitleRef = useRef<string | null>(null);
@@ -299,19 +299,15 @@ export default function App() {
 
   const handleAskSelection = () => {
     if (!selectionPopup) return;
-    const prompt = isEn
-      ? selectionPopup.projectTitle
-        ? `Explain '${selectionPopup.text}' in ${selectionPopup.projectTitle}.`
-        : `Explain '${selectionPopup.text}' from the portfolio.`
-      : selectionPopup.projectTitle
-        ? `${selectionPopup.projectTitle}에서 '${selectionPopup.text}'에 대해 쉽게 설명해 줘`
-        : `포트폴리오의 '${selectionPopup.text}'에 대해 쉽게 설명해 줘`;
-
+    setAttachedQuote({
+      id: Date.now(),
+      text: selectionPopup.text,
+      projectTitle: selectionPopup.projectTitle,
+    });
     window.getSelection()?.removeAllRanges();
     setSelectionPopup(null);
     setShowTooltip(false);
     setIsChatOpen(true);
-    setPendingPrompt({ id: Date.now(), text: prompt });
   };
 
   const fabLabel = isChatOpen
@@ -386,12 +382,9 @@ export default function App() {
               </a>
             </div>
             <div className="flex flex-col md:flex-row items-center justify-between gap-4 font-mono text-xs text-on-surface-variant/50 [:is(.light)_&]:text-[#71717A]">
-            <div>
-              {isEn ? "© 2026 Seonghyeon Kim. All rights reserved." : "© 2026 Kim Seonghyeon. All rights reserved."}
-            </div>
-            <div className="flex items-center gap-1">
-              <span>AI_ENGINEER_PORTFOLIO</span>
-            </div>
+              <div>
+                {isEn ? "© 2026 Seonghyeon Kim. All rights reserved." : "© 2026 Kim Seonghyeon. All rights reserved."}
+              </div>
             </div>
           </div>
         </footer>
@@ -521,8 +514,8 @@ export default function App() {
             <ChatPanel
               onClose={() => setIsChatOpen(false)}
               onNavigate={handleChatNavigate}
-              pendingPrompt={pendingPrompt}
-              onPendingPromptConsumed={() => setPendingPrompt(null)}
+              attachedQuote={attachedQuote}
+              onClearQuote={() => setAttachedQuote(null)}
             />
           </motion.div>
         )}

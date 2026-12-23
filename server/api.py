@@ -51,10 +51,16 @@ class ChatHistoryItem(BaseModel):
     content: str
 
 
+class ChatQuotePayload(BaseModel):
+    text: str
+    source: str | None = None
+
+
 class ChatRequest(BaseModel):
     question: str
     history: list[ChatHistoryItem] = Field(default_factory=list)
     lang: Literal["ko", "en"] = "ko"
+    quote: ChatQuotePayload | None = None
 
 
 class ChatResponse(BaseModel):
@@ -203,12 +209,28 @@ async def _prepare_chat_inputs(request: ChatRequest) -> list[dict[str, str]]:
     ]
 
 
+def _normalize_quote(quote: ChatQuotePayload | None) -> dict[str, str | None] | None:
+    if quote is None:
+        return None
+    text = (quote.text or "").strip()[:300]
+    if not text:
+        return None
+    source = (quote.source or "").strip()[:80] or None
+    return {"text": text, "source": source}
+
+
 @app.post("/chat", response_model=ChatResponse)
 async def chat(request: ChatRequest) -> ChatResponse:
     history = await _prepare_chat_inputs(request)
+    quote_dict = _normalize_quote(request.quote)
 
     try:
-        result = rag_engine.query(request.question, history=history, ui_lang=request.lang)
+        result = rag_engine.query(
+            request.question,
+            history=history,
+            ui_lang=request.lang,
+            quote=quote_dict,
+        )
 
         return ChatResponse(
             answer=result["answer"],
@@ -223,10 +245,16 @@ async def chat(request: ChatRequest) -> ChatResponse:
 @app.post("/chat/stream")
 async def chat_stream(request: ChatRequest):
     history = await _prepare_chat_inputs(request)
+    quote_dict = _normalize_quote(request.quote)
 
     def event_generator():
         try:
-            for event in rag_engine.stream_query(request.question, history=history, ui_lang=request.lang):
+            for event in rag_engine.stream_query(
+                request.question,
+                history=history,
+                ui_lang=request.lang,
+                quote=quote_dict,
+            ):
                 yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
         except Exception as e:
             print(f"❌ 스트리밍 오류 발생: {str(e)}")

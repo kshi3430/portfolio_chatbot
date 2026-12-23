@@ -114,6 +114,17 @@ async function startServer() {
         : [];
 
       const wantsStream = req.body?.stream === true;
+      const rawQuote = req.body?.quote;
+      const quote =
+        rawQuote && typeof rawQuote.text === "string" && rawQuote.text.trim()
+          ? {
+              text: rawQuote.text.trim().slice(0, 300),
+              source:
+                typeof rawQuote.source === "string" && rawQuote.source.trim()
+                  ? rawQuote.source.trim().slice(0, 80)
+                  : null,
+            }
+          : null;
       const ragApiUrl = process.env.RAG_API_URL || "http://127.0.0.1:8001";
       const targetEndpoint = wantsStream ? "/chat/stream" : "/chat";
       const ragResponse = await fetch(`${ragApiUrl.replace(/\/$/, "")}${targetEndpoint}`, {
@@ -125,6 +136,7 @@ async function startServer() {
           question: message.trim(),
           history,
           lang,
+          quote,
         }),
       });
 

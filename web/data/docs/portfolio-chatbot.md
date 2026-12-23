@@ -26,8 +26,10 @@
    - 두 결과를 RRF(Reciprocal Rank Fusion)로 결합하고, `##` 헤더 태그와 키워드 힌트를 완만하게 가산해 상위 문서를 선별합니다.
 3. **LangGraph 워크플로 및 LLM 생성**: `classify_input → (chitchat | out_of_scope | hybrid_search → 의도별 전용 프롬프트 노드) → END` 그래프로 분기하며, **Upstage Solar Pro 4 (`solar-pro4`)** 모델이 근거 문서 기반의 구조화된 답변을 생성합니다.
 
-## [Portfolio Chatbot / 관측 및 UX] LangSmith 트레이싱, SSE 스트리밍 및 화면 자동 이동
+## [Portfolio Chatbot / 관측 및 UX] LangSmith 트레이싱, SSE 스트리밍, 드래그 인용(Quote Chip) 및 한·영 지원
 
 - **LangSmith 관측성**: Render 백엔드(`langsmith.wrappers.wrap_openai` + LangGraph)와 Vercel Serverless(`wrapOpenAI` + `traceable` + `awaitPendingTraceBatches`) 양쪽 모두에 LangSmith 트레이싱을 연동해 요청 흐름, 검색 문서, LLM 지연 시간과 토큰 비용을 추적합니다.
 - **실시간 SSE 스트리밍 & 구조화 UI**: 토큰 단위 스트리밍과 함께 `💡 주요 기능 및 구현 내용`, 클릭 가능한 번호형 토글 카드, 참고 문서 출처(`sources`) 토글을 제공합니다.
+- **텍스트 드래그 인용 주석 (`Ask AI` Quote Chip)**: 본문이나 프로젝트 상세 모달에서 텍스트를 드래그하면 나타나는 `Ask AI` 버튼으로 선택 문구를 인용 주석(`quote: { text, source }`)으로 첨부할 수 있으며, 챗봇은 인용 위치와 문구를 질문에 결합해 해당 대상 중심으로 답변합니다.
+- **한·영 이중 언어(`ko` / `en`) 지원**: 프론트엔드 UI 토글 언어와 사용자 질문 언어를 감지해(한글 포함 시 한국어, 영문 문장·인사 시 영어, 영문 1단어 단독 입력 시 UI 언어 추종) 챗봇 답변 및 안내 문구를 100% 한국어 또는 영어로 일관되게 반환합니다.
 - **질문 연동 화면 자동 이동(Navigation)**: 질문 의도와 `##` 헤더의 프로젝트/섹션 태그(`[JICHINI / 개발 내용]`, `[CapTeam / 문제와 해결]` 등)를 분석해 `navigate` 이벤트를 전송하고, 해당 포트폴리오 섹션 스크롤 또는 프로젝트 상세 모달(`01 개요 & 동기`, `02 개발 내용`, `03 문제와 해결`, `04 배운 점`)을 자동으로 열어 하이라이트합니다.
