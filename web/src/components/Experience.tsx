@@ -8,7 +8,7 @@ type BadgeTone =
   | "silver"
   | "bronze"
   | "fourth"
-  | "rainbow"
+  | "special"
   | "category"
   | "merit"
   | "academic"
@@ -28,7 +28,7 @@ const BADGE_TONE_CLASSES: Record<BadgeTone, string> = {
   silver: "font-semibold border [:is(.light)_&]:bg-gradient-to-r [:is(.light)_&]:from-[#F8FAFC] [:is(.light)_&]:via-[#F1F5F9] [:is(.light)_&]:to-[#E2E8F0] [:is(.light)_&]:text-[#334155] [:is(.light)_&]:border-[#94A3B8]/70 bg-slate-400/15 text-slate-200 border-slate-300/40",
   bronze: "font-semibold border [:is(.light)_&]:bg-gradient-to-r [:is(.light)_&]:from-[#FFEDD5] [:is(.light)_&]:via-[#FED7AA]/75 [:is(.light)_&]:to-[#FDBA74]/55 [:is(.light)_&]:text-[#9A3412] [:is(.light)_&]:border-[#EA580C]/45 bg-orange-500/15 text-orange-300 border-orange-400/40",
   fourth: "font-medium border [:is(.light)_&]:bg-[#F0F9FF] [:is(.light)_&]:text-[#0369A1] [:is(.light)_&]:border-[#7DD3FC]/75 bg-sky-500/15 text-sky-300 border-sky-400/35",
-  rainbow: "font-semibold badge-rainbow",
+  special: "font-medium border [:is(.light)_&]:bg-[#FFF1F2] [:is(.light)_&]:text-[#BE123C] [:is(.light)_&]:border-[#FDA4AF]/75 bg-rose-500/15 text-rose-300 border-rose-400/35",
   category: "font-medium border [:is(.light)_&]:bg-[#F5F3FF] [:is(.light)_&]:text-[#6D28D9] [:is(.light)_&]:border-[#C4B5FD]/80 bg-violet-500/15 text-violet-300 border-violet-400/35",
   merit: "font-medium border [:is(.light)_&]:bg-[#EEF2FF] [:is(.light)_&]:text-[#4338CA] [:is(.light)_&]:border-[#A5B4FC]/80 bg-indigo-500/15 text-indigo-300 border-indigo-400/35",
   academic: "font-medium border [:is(.light)_&]:bg-[#ECFDF5] [:is(.light)_&]:text-[#047857] [:is(.light)_&]:border-[#6EE7B7]/80 bg-emerald-500/15 text-emerald-300 border-emerald-400/35",
@@ -46,7 +46,7 @@ const AWARDS_BY_LANG: Record<Language, AchievementItem[]> = {
     { name: "2026 국제교류 포트폴리오 대회", badge: "은상", tone: "silver" },
     { name: "2025 동계 겨울방학 프로젝트 (JICHINI)", badge: "3위", tone: "bronze" },
     { name: "2025 경북소마고 교내 프로젝트 (실직자)", badge: "4위", tone: "fourth" },
-    { name: "2026 한국인공지능올림피아드 (KOAI)", badge: "특별상", tone: "rainbow" },
+    { name: "2026 한국인공지능올림피아드 (KOAI)", badge: "특별상", tone: "special" },
     { name: "2026 경북 SWgo 해커톤 프로그램 (ToneMate)", badge: "UI/UX상", tone: "category" },
     { name: "2025 DCC (Data Create Camp)", badge: "장려상", tone: "merit" },
     { name: "인공지능 1학년 교과우수상", badge: "교과우수상", tone: "academic" },
@@ -58,7 +58,7 @@ const AWARDS_BY_LANG: Record<Language, AchievementItem[]> = {
     { name: "2026 International Exchange Portfolio Contest", badge: "Silver Award", tone: "silver" },
     { name: "2025 Winter Break Project (JICHINI)", badge: "3rd Place", tone: "bronze" },
     { name: "2025 High School Project Competition (Siljikja)", badge: "4th Place", tone: "fourth" },
-    { name: "2026 Korea AI Olympiad (KOAI)", badge: "Special Award", tone: "rainbow" },
+    { name: "2026 Korea AI Olympiad (KOAI)", badge: "Special Award", tone: "special" },
     { name: "2026 Gyeongbuk SWgo Hackathon (ToneMate)", badge: "UI/UX Award", tone: "category" },
     { name: "2025 DCC (Data Create Camp)", badge: "Honorable Mention", tone: "merit" },
     { name: "1st-Year Top Student Award in AI", badge: "Honor Award", tone: "academic" },

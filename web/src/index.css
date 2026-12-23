@@ -268,22 +268,6 @@ html.light .modal-result-box {
   border: 1px solid #e5e7eb;
 }
 
-.badge-rainbow {
-  border: 1.5px solid transparent;
-  background:
-    linear-gradient(90deg, rgba(254, 226, 226, 0.25), rgba(254, 243, 199, 0.25), rgba(209, 250, 229, 0.25), rgba(219, 234, 254, 0.25), rgba(237, 233, 254, 0.25)) padding-box,
-    linear-gradient(90deg, #f43f5e, #f59e0b, #10b981, #3b82f6, #8b5cf6) border-box;
-  color: #f8fafc;
-}
-
-html.light .badge-rainbow {
-  border: 1.5px solid transparent;
-  background:
-    linear-gradient(90deg, #fff1f2, #fef9c3, #ecfdf5, #eff6ff, #f5f3ff) padding-box,
-    linear-gradient(90deg, #f43f5e, #f59e0b, #10b981, #3b82f6, #8b5cf6) border-box;
-  color: #111827;
-}
-
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
