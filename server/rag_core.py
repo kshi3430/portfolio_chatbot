@@ -174,6 +174,10 @@ DEEP_DIVE_KEYWORDS = (
     "메모리", "영속", "advisory lock", "토큰", "압축", "복귀", "hitl",
     "koelectra", "비식별", "리랭커", "cross-encoder", "정확도", "bm25", "헛매칭",
     "어떻게 만든", "어떻게 반응", "후하게", "결과가 바뀌", "골치", "시간 문제",
+    "difficult", "hard", "hardest", "challenge", "problem", "issue", "bug",
+    "error", "troubleshoot", "fix", "solve", "optimize", "speed", "latency",
+    "cost", "accuracy", "architecture", "learned", "lesson", "memory",
+    "parallel", "retry", "loop", "timeout", "rate limit",
 )
 
 OVERVIEW_HINT_KEYWORDS = (
@@ -194,9 +198,19 @@ PERSONAL_TOPIC_ALIASES: Dict[str, str] = {
 }
 
 CHITCHAT_PATTERNS = (
-    "안녕", "안녕하세요", "반가워", "반갑습니다", "고마워", "고맙습니다", "감사합니다",
-    "감사해요", "수고해", "수고하세요", "잘가", "바보", "넌 누구", "누구세요",
-    "뭐할 수 있", "무엇을 할 수", "도움말", "hi", "hello", "hey", "thanks", "thank you",
+    "안녕", "안녕하세요", "ㅎㅇ", "하이", "헬로", "반가워", "반갑습니다", "고마워", "고맙", "고맙습니다",
+    "감사", "감사합니다", "감사해요", "ㄱㅅ", "수고해", "수고하세요", "잘가", "ㅂㅇ", "바이",
+    "바보", "넌 누구", "누구세요", "뭐할 수 있", "무엇을 할 수", "도움말", "hi", "hello", "hey", "thanks", "thank you",
+)
+
+STANDALONE_CHITCHAT_RE = re.compile(
+    r"^(?:"
+    r"ㅎㅇ|ㅎㅇㅎㅇ|하이|하이요|헬로|헬로우|안녕|안녕하세요|안녕하세여|안뇽|"
+    r"반가워|반가워요|반갑습니다|고마워|고마워요|고맙습니다|감사|감사해요|감사합니다|ㄱㅅ|"
+    r"수고|수고해|수고해요|수고하세요|잘가|ㅂㅇ|ㅂㅂ|바이|바이바이|ㅇㅇ|ㅇㅋ|ㅎㅎ|ㅋㅋ|넵|굿|"
+    r"hi|hello|hey|yo|thanks|thank\s+you|thx|bye|goodbye"
+    r")[!?.~,\s]*$",
+    re.IGNORECASE,
 )
 
 
@@ -1479,6 +1493,10 @@ JSON 스키마:
             rule_res["search_keywords"] = ""
             return rule_res
 
+    @staticmethod
+    def _is_standalone_chitchat(question: str) -> bool:
+        return bool(STANDALONE_CHITCHAT_RE.match((question or "").strip()))
+
     def classify_with_jev(
         self,
         question: str,
@@ -1486,10 +1504,20 @@ JSON 스키마:
         quote: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """TypeSafe Jev (system_one) 우선 호출, 미설정 시 경량 의미 기반 분류기로 라우팅합니다."""
+        has_quote = bool(quote and str(quote.get("text") or "").strip())
+        if not has_quote and self._is_standalone_chitchat(question):
+            return {
+                "intent": "chitchat",
+                "intent_confidence": 1.0,
+                "target_project": "none",
+                "response_style": "normal",
+                "ui_target": "none",
+                "search_keywords": "",
+                "classified_by": "chitchat_fastpath",
+            }
         self.ensure_jev_client()
         if self.jev_client is not None and Choice is not None:
             try:
-                has_quote = bool(quote and str(quote.get("text") or "").strip())
                 if has_quote and quote is not None:
                     q_text = str(quote["text"]).strip()
                     q_src = str(quote.get("source") or "").strip() or "포트폴리오 메인 화면"
@@ -2178,21 +2206,55 @@ JSON 스키마:
         "jichini-troubleshooting-search-method": "유사 사용자 검색 방식 개선",
     }
 
+    _MD_DOC_ID_TO_CARD_TITLE = {
+        "capteam-h2-3": "Dataset 설계",
+        "capteam-h2-4": "Structured Output",
+        "capteam-h2-5": "LangGraph Workflow",
+        "capteam-h2-6": "Backend Framework",
+        "capteam-h2-7": "학생 분석 결과의 랜덤성과 과대평가",
+        "capteam-h2-8": "LLM 팀 수정의 최대 횟수 반복",
+        "capteam-h2-9": "컨텍스트 길이 초과와 긴 처리 시간",
+        "jichini-h2-3": "Jev 기반 입력 판단 및 LangGraph 응답 분기",
+        "jichini-h2-4": "pgvector 기반 유사 사용자 매칭",
+        "jichini-h2-5": "PostgreSQL 영속 대화 메모리",
+        "jichini-h2-6": "Backend Framework",
+        "jichini-h2-7": "모호한 고민 구체화와 판단 호출 줄이기",
+        "jichini-h2-8": "유사 사용자 검색 방식 개선",
+    }
+
     _CARD_SPECIFIC_CUES = {
-        "capteam-development-dataset": ("설문", "데이터셋", "dataset", "데이터 구조"),
-        "capteam-development-structured-output": ("pydantic", "structured", "구조화", "형식 고정"),
-        "capteam-development-langgraph-workflow": ("워크플로", "workflow", "langgraph", "reflection", "보정"),
+        "capteam-development-dataset": ("설문", "데이터셋", "dataset", "데이터 구조", "희망 역할", "선호 팀원"),
+        "capteam-development-structured-output": ("pydantic", "structured", "구조화", "형식 고정", "근거 키워드"),
+        "capteam-development-langgraph-workflow": ("워크플로", "workflow", "langgraph", "reflection", "보정", "알고리즘 검증"),
         "capteam-development-backend": ("fastapi", "백엔드", "backend", "api", "json", "관리자"),
-        "capteam-troubleshooting-randomness": ("랜덤", "과대평가", "temperature", "일관성", "점수 상한"),
-        "capteam-troubleshooting-loop": ("루프", "반복", "최대 횟수", "필수 오류", "참고 경고", "fallback", "규칙 기반"),
-        "capteam-troubleshooting-context-performance": ("컨텍스트", "병렬", "worker", "batch", "514", "179", "2.87", "속도", "처리 시간"),
+        "capteam-troubleshooting-randomness": ("랜덤", "과대평가", "temperature", "일관성", "점수 상한", "단순 튜토리얼", "7점", "4점"),
+        "capteam-troubleshooting-loop": ("루프", "반복", "최대 횟수", "필수 오류", "참고 경고", "fallback", "규칙 기반", "누락", "중복", "선호 미반영", "retry"),
+        "capteam-troubleshooting-context-performance": ("컨텍스트", "병렬", "worker", "batch", "514", "179", "335.23", "2.87", "속도", "처리 시간", "소요 시간", "단축", "rate limit", "timeout", "parallel", "token limit"),
         "jichini-development-jev-langgraph": ("jev", "분기", "의도", "hitl", "확인 질문"),
         "jichini-development-rag-vector-db": ("매칭", "유사 사용자", "pgvector", "비식별", "ner", "koelectra", "코사인", "임베딩"),
-        "jichini-development-persistent-memory": ("메모리", "영속", "advisory", "lock", "락", "5,000", "5000", "압축", "장기 보관", "30개", "복귀"),
+        "jichini-development-persistent-memory": ("메모리", "영속", "advisory", "lock", "락", "5,000", "5000", "1,000", "600", "압축", "장기 보관", "30개", "복귀"),
         "jichini-development-backend-api": ("백엔드", "backend", "api", "fastapi", "회원가입", "탈퇴", "트랜잭션", "파기"),
-        "jichini-troubleshooting-optimization": ("모호", "구체성", "구체화", "호출 줄이기", "p95", "3,212", "1,784", "44.4", "28.9", "비용"),
-        "jichini-troubleshooting-search-method": ("검색 방식", "정확도", "rrf", "bm25", "리랭커", "reranker", "cross-encoder", "헛매칭", "84.6", "96.2", "11.6"),
+        "jichini-troubleshooting-optimization": ("모호", "구체성", "구체화", "호출 줄이기", "p95", "3,212", "3212", "1,784", "1784", "44.4", "28.9", "비용", "vague"),
+        "jichini-troubleshooting-search-method": ("검색 방식", "정확도", "rrf", "bm25", "리랭커", "reranker", "cross-encoder", "헛매칭", "84.6", "96.2", "11.6", "950ms", "토요일", "주말", "험담"),
     }
+
+    @staticmethod
+    def _quote_match_score(quote_text: str, doc_content: str) -> float:
+        if not quote_text or not doc_content:
+            return 0.0
+        cleaned = re.sub(r"^(?:PROBLEM|SOLUTION|RESULT)\s+", "", quote_text.strip(), flags=re.IGNORECASE)
+        norm_quote = re.sub(r"\s+", " ", re.sub(r"[^\w가-힣.%]+", " ", cleaned.lower())).strip()
+        norm_doc = re.sub(r"\s+", " ", re.sub(r"[^\w가-힣.%]+", " ", doc_content.lower())).strip()
+        if not norm_quote or not norm_doc:
+            return 0.0
+        if len(norm_quote) >= 6 and norm_quote in norm_doc:
+            return 8.0
+        q_words = [w for w in norm_quote.split() if len(w) >= 2]
+        if not q_words:
+            return 0.0
+        matched = sum(1 for w in q_words if w in norm_doc)
+        ratio = matched / len(q_words)
+        return 5.0 * ratio if ratio >= 0.4 else 0.0
 
     def _resolve_navigation(
         self,
@@ -2201,6 +2263,7 @@ JSON 스키마:
         docs: List[Document],
         question: str = "",
         ui_target: UITargetType = "none",
+        quote: Optional[Dict[str, Any]] = None,
     ) -> Optional[Dict[str, Any]]:
         """Jev가 판단한 ui_target과 검색 문서를 바탕으로 프론트엔드 자동 이동 대상을 결정합니다."""
         if intent in ("chitchat", "out_of_scope", "personal_tmi") or not docs or self._has_no_navigation_cue(question):
@@ -2209,8 +2272,21 @@ JSON 스키마:
         if ui_target == "none":
             return None
 
-        top_doc_topic = str((docs[0].metadata or {}).get("topic") or "")
+        quote_text = str((quote or {}).get("text") or "").strip()
+        quote_source = str((quote or {}).get("source") or "").strip()
+        nav_text = f"{quote_text} {question}".strip()
+
+        top_doc_meta = docs[0].metadata or {}
+        top_doc_topic = str(top_doc_meta.get("topic") or "")
         if top_doc_topic == "portfolio_features" and ui_target in ("projects_list", "project_detail"):
+            return None
+
+        if (
+            ui_target == "projects_list"
+            and quote_text
+            and not quote_source
+            and str(top_doc_meta.get("doc_category") or "") == "profile"
+        ):
             return None
 
         if ui_target == "skills":
@@ -2285,8 +2361,8 @@ JSON 스키마:
             doc for doc in docs if (doc.metadata or {}).get("project_id") == target_backend_pid
         ] or docs
 
-        q_lower = question.lower()
-        q_tokens = set(self.tokenizer.tokenize(question))
+        q_lower = nav_text.lower()
+        q_tokens = set(self.tokenizer.tokenize(nav_text))
 
         def _score_doc(idx_doc: tuple[int, Document]) -> float:
             idx, doc = idx_doc
@@ -2295,13 +2371,24 @@ JSON 스키마:
             text_blob = f"{meta.get('source', '')} {doc.page_content}".lower()
             score = (len(candidates) - idx) * 0.5
             score += sum(2.0 for tok in q_tokens if tok in text_blob)
-            if any(k in q_lower for k in ("문제", "오류", "버그", "트러블", "루프", "고침", "해결", "최적화", "속도", "비용", "지연", "정확도", "리랭커", "reranker", "cross-encoder", "헛매칭", "검색 방식", "bm25", "rrf")):
+            if quote_text:
+                score += self._quote_match_score(quote_text, doc.page_content)
+            if any(k in q_lower for k in (
+                "문제", "오류", "버그", "트러블", "루프", "고침", "해결", "최적화", "속도", "비용", "지연",
+                "정확도", "리랭커", "reranker", "cross-encoder", "헛매칭", "검색 방식", "bm25", "rrf",
+                "difficult", "hard", "hardest", "challenge", "problem", "bug", "error", "fix", "solve",
+                "troubleshoot", "slow", "speed", "latency", "cost", "accuracy", "retry", "loop",
+            )):
                 if sec in ("troubleshooting", "troubleshooting_summary"):
                     score += 3.0
-            elif any(k in q_lower for k in ("배운", "느낀", "회고")):
+            elif any(k in q_lower for k in ("배운", "느낀", "회고", "learned", "lesson")):
                 if sec == "lessons":
                     score += 3.0
-            elif any(k in q_lower for k in ("구현", "개발", "db", "데이터베이스", "백엔드", "api", "워크플로", "아키텍처", "메모리", "영속", "저장", "기억", "락", "토큰", "요약", "압축", "복귀", "비식별", "ner", "koelectra", "hitl")):
+            elif any(k in q_lower for k in (
+                "구현", "개발", "db", "데이터베이스", "백엔드", "api", "워크플로", "아키텍처", "메모리", "영속",
+                "저장", "기억", "락", "토큰", "요약", "압축", "복귀", "비식별", "ner", "koelectra", "hitl",
+                "build", "built", "architecture", "memory", "database",
+            )):
                 if sec == "development":
                     score += 2.5
             return score
@@ -2315,9 +2402,9 @@ JSON 스키마:
             doc_section, ("modal-overview", "개요 & 동기")
         )
 
-        # 질문에 특정 하위 카드의 고유 키워드가 명시된 경우에만 단일 카드를 강조하고,
-        # "개발내용 알려줘", "트러블슈팅 알려줘"처럼 섹션 전체를 묻는 경우 highlightText를 None으로 두어
-        # 해당 섹션의 모든 카드가 함께 강조되도록 합니다.
+        # 질문(또는 인용문)에 특정 하위 카드의 고유 키워드가 명시된 경우에만 단일 카드를 강조하고,
+        # 인용문이 있으면 매칭된 청크 ID의 카드를 기본값으로 연결합니다.
+        # 인용문 없이 "개발내용 알려줘", "트러블슈팅 알려줘"처럼 섹션 전체를 묻는 경우 highlightText를 None으로 둡니다.
         highlight_text: Optional[str] = None
         if doc_section in ("development", "troubleshooting", "troubleshooting_summary"):
             best_card_doc_id: Optional[str] = None
@@ -2335,6 +2422,8 @@ JSON 스키마:
                     best_card_doc_id = cid
             if best_card_doc_id and best_cue_hits > 0:
                 highlight_text = self._DOC_ID_TO_CARD_TITLE.get(best_card_doc_id)
+            elif quote_text and doc_id in self._MD_DOC_ID_TO_CARD_TITLE:
+                highlight_text = self._MD_DOC_ID_TO_CARD_TITLE[doc_id]
 
         project_label = self._PROJECT_UI_LABELS.get(ui_project_id, ui_project_id)
 
@@ -2397,7 +2486,9 @@ JSON 스키마:
             "response_style": final_state.get("response_style", "normal"),
             "response_lang": response_lang,
             "classified_by": final_state.get("classified_by", ""),
-            "navigation": self._resolve_navigation(intent, target_project, docs, question, ui_target=ui_target),
+            "navigation": self._resolve_navigation(
+                intent, target_project, docs, question, ui_target=ui_target, quote=quote
+            ),
         }
 
     def stream_query(
@@ -2455,7 +2546,9 @@ JSON 스키마:
             context, sources = self._format_context_and_sources(docs)
             if intent != "personal_tmi":
                 context = f"{PORTFOLIO_BASE_SUMMARY}\n\n{context}" if context else PORTFOLIO_BASE_SUMMARY
-            navigation = self._resolve_navigation(intent, target_project, docs, question, ui_target=ui_target)
+            navigation = self._resolve_navigation(
+                intent, target_project, docs, question, ui_target=ui_target, quote=quote
+            )
             if navigation is not None:
                 yield {"type": "navigate", "navigation": navigation}
 

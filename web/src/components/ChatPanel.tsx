@@ -533,8 +533,24 @@ export function ChatPanel({
 
     try {
       // 최근 대화만 전달해 후속 질문의 대상을 해석하면서 요청 크기를 제한합니다.
+      // 일시적인 오류 안내 문구는 멀티턴 문맥 오염 방지를 위해 제외합니다.
+      const errorPlaceholders = [
+        "답변을 가져오는 도중 문제가 발생했습니다.",
+        "Sorry, something went wrong",
+        "서버와의 통신에 실패했습니다",
+        "Failed to connect to the server",
+      ];
       const historyPayload = messages
-        .filter((msg) => msg.id !== "welcome")
+        .filter((msg) => {
+          if (msg.id === "welcome") return false;
+          if (
+            msg.role === "model" &&
+            errorPlaceholders.some((placeholder) => msg.text.includes(placeholder))
+          ) {
+            return false;
+          }
+          return true;
+        })
         .slice(-10)
         .map((msg) => {
           const priorQuoteTag = msg.quote

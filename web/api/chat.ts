@@ -180,20 +180,36 @@ const DOC_ID_TO_CARD_TITLE: Record<string, string> = {
   "jichini-troubleshooting-search-method": "유사 사용자 검색 방식 개선",
 };
 
+const MD_DOC_ID_TO_CARD_TITLE: Record<string, string> = {
+  "capteam-h2-3": "Dataset 설계",
+  "capteam-h2-4": "Structured Output",
+  "capteam-h2-5": "LangGraph Workflow",
+  "capteam-h2-6": "Backend Framework",
+  "capteam-h2-7": "학생 분석 결과의 랜덤성과 과대평가",
+  "capteam-h2-8": "LLM 팀 수정의 최대 횟수 반복",
+  "capteam-h2-9": "컨텍스트 길이 초과와 긴 처리 시간",
+  "jichini-h2-3": "Jev 기반 입력 판단 및 LangGraph 응답 분기",
+  "jichini-h2-4": "pgvector 기반 유사 사용자 매칭",
+  "jichini-h2-5": "PostgreSQL 영속 대화 메모리",
+  "jichini-h2-6": "Backend Framework",
+  "jichini-h2-7": "모호한 고민 구체화와 판단 호출 줄이기",
+  "jichini-h2-8": "유사 사용자 검색 방식 개선",
+};
+
 const CARD_SPECIFIC_CUES: Record<string, string[]> = {
-  "capteam-development-dataset": ["설문", "데이터셋", "dataset", "데이터 구조"],
-  "capteam-development-structured-output": ["pydantic", "structured", "구조화", "형식 고정"],
-  "capteam-development-langgraph-workflow": ["워크플로", "workflow", "langgraph", "reflection", "보정"],
+  "capteam-development-dataset": ["설문", "데이터셋", "dataset", "데이터 구조", "희망 역할", "선호 팀원"],
+  "capteam-development-structured-output": ["pydantic", "structured", "구조화", "형식 고정", "근거 키워드"],
+  "capteam-development-langgraph-workflow": ["워크플로", "workflow", "langgraph", "reflection", "보정", "알고리즘 검증"],
   "capteam-development-backend": ["fastapi", "백엔드", "backend", "api", "json", "관리자"],
-  "capteam-troubleshooting-randomness": ["랜덤", "과대평가", "temperature", "일관성", "점수 상한"],
-  "capteam-troubleshooting-loop": ["루프", "반복", "최대 횟수", "필수 오류", "참고 경고", "fallback", "규칙 기반"],
-  "capteam-troubleshooting-context-performance": ["컨텍스트", "병렬", "worker", "batch", "514", "179", "2.87", "속도", "처리 시간"],
+  "capteam-troubleshooting-randomness": ["랜덤", "과대평가", "temperature", "일관성", "점수 상한", "단순 튜토리얼", "7점", "4점"],
+  "capteam-troubleshooting-loop": ["루프", "반복", "최대 횟수", "필수 오류", "참고 경고", "fallback", "규칙 기반", "누락", "중복", "선호 미반영", "retry"],
+  "capteam-troubleshooting-context-performance": ["컨텍스트", "병렬", "worker", "batch", "514", "179", "335.23", "2.87", "속도", "처리 시간", "소요 시간", "단축", "rate limit", "timeout", "parallel", "token limit"],
   "jichini-development-jev-langgraph": ["jev", "분기", "의도", "hitl", "확인 질문"],
   "jichini-development-rag-vector-db": ["매칭", "유사 사용자", "pgvector", "비식별", "ner", "koelectra", "코사인", "임베딩"],
-  "jichini-development-persistent-memory": ["메모리", "영속", "advisory", "lock", "락", "5,000", "5000", "압축", "장기 보관", "30개", "복귀"],
+  "jichini-development-persistent-memory": ["메모리", "영속", "advisory", "lock", "락", "5,000", "5000", "1,000", "600", "압축", "장기 보관", "30개", "복귀"],
   "jichini-development-backend-api": ["백엔드", "backend", "api", "fastapi", "회원가입", "탈퇴", "트랜잭션", "파기"],
-  "jichini-troubleshooting-optimization": ["모호", "구체성", "구체화", "호출 줄이기", "p95", "3,212", "1,784", "44.4", "28.9", "비용"],
-  "jichini-troubleshooting-search-method": ["검색 방식", "정확도", "rrf", "bm25", "리랭커", "reranker", "cross-encoder", "헛매칭", "84.6", "96.2", "11.6"],
+  "jichini-troubleshooting-optimization": ["모호", "구체성", "구체화", "호출 줄이기", "p95", "3,212", "3212", "1,784", "1784", "44.4", "28.9", "비용", "vague"],
+  "jichini-troubleshooting-search-method": ["검색 방식", "정확도", "rrf", "bm25", "리랭커", "reranker", "cross-encoder", "헛매칭", "84.6", "96.2", "11.6", "950ms", "토요일", "주말", "험담"],
 };
 
 const SECTION_TO_MODAL: Record<string, [string, string]> = {
@@ -540,15 +556,28 @@ function classifyQuery(
     if (sourceLower.includes("capteam")) {
       return { intent: "project_deep_dive", targetProject: "project-capteam", uiTarget: "project_detail" };
     }
+    if (!sourceLower) {
+      const profileQuoteCues = [
+        "한 줄로 소개",
+        "결과를 검증",
+        "어디까지 판단을 맡기고",
+        "응답의 정확도·일관성",
+        "개발 철학",
+        "가치관",
+      ];
+      if (profileQuoteCues.some((cue) => quote.text.toLowerCase().includes(cue))) {
+        return { intent: "career_profile", targetProject: "none", uiTarget: "none" };
+      }
+    }
   }
 
   if (
     !quote?.text &&
-    (/^(안녕|안녕하세요|반가워|반갑습니다|고마워|감사합니다|수고해|하이|헬로|넌 누구|너 누구|누구야|너 이름|네 이름|넌 이름|이름이 뭐|뭐 할 수 있어)[!?.~? ]*$/.test(
+    (/^(ㅎㅇ|ㅎㅇㅎㅇ|하이|하이요|헬로|헬로우|안녕|안녕하세요|안녕하세여|안뇽|반가워|반가워요|반갑습니다|고마워|고마워요|고맙습니다|감사|감사해요|감사합니다|ㄱㅅ|수고|수고해|수고해요|수고하세요|잘가|ㅂㅇ|ㅂㅂ|바이|바이바이|ㅇㅇ|ㅇㅋ|ㅎㅎ|ㅋㅋ|넵|굿|넌 누구|너 누구|누구야|너 이름|네 이름|넌 이름|이름이 뭐|뭐 할 수 있어)[!?.~, ]*$/.test(
       q
     ) ||
       /^(너|네|넌)\s*이름이?\s*뭐/.test(q) ||
-      /^(hi|hello|hey|thanks|thank you|thx|bye|goodbye)[!.,? ]*$/.test(q) ||
+      /^(hi|hello|hey|yo|thanks|thank you|thx|bye|goodbye)[!.,? ]*$/.test(q) ||
       /\b(who are you|what are you|introduce yourself|what can you do)\b/.test(q))
   ) {
     return { intent: "chitchat", targetProject: "none", uiTarget: "none" };
@@ -679,6 +708,33 @@ function classifyQuery(
 
   const hasPortfolioNoun = portfolioNouns.some((k) => q.includes(k));
   const hasPersonalCue = personalCues.some((k) => q.includes(k));
+  const koOffTopicCues = [
+    "날씨",
+    "기온",
+    "미세먼지",
+    "주식",
+    "비트코인",
+    "코인",
+    "로또",
+    "번역해",
+    "요리",
+    "레시피",
+    "맛집",
+    "배달",
+    "똥",
+    "오줌",
+    "방귀",
+    "배고파",
+    "졸려",
+    "심심해",
+    "점심 뭐",
+    "저녁 뭐",
+    "연예인",
+    "아이돌",
+  ];
+  if (!quote?.text && !hasPortfolioNoun && !hasPersonalCue && koOffTopicCues.some((k) => q.includes(k))) {
+    return { intent: "out_of_scope", targetProject: "none", uiTarget: "none" };
+  }
   if (hasPersonalCue && !hasPortfolioNoun) {
     return { intent: "personal_tmi", targetProject: "none", uiTarget: "none" };
   }
@@ -821,6 +877,32 @@ function classifyQuery(
     "pgvector",
     "백엔드",
     "api",
+    "difficult",
+    "hard",
+    "hardest",
+    "challenge",
+    "problem",
+    "issue",
+    "bug",
+    "error",
+    "troubleshoot",
+    "fix",
+    "solve",
+    "optimize",
+    "speed",
+    "latency",
+    "cost",
+    "accuracy",
+    "how did",
+    "architecture",
+    "learned",
+    "lesson",
+    "memory",
+    "parallel",
+    "retry",
+    "loop",
+    "timeout",
+    "rate limit",
   ];
   const isDeepDive = deepDiveCues.some((k) => q.includes(k));
 
@@ -1076,12 +1158,35 @@ function hasNoNavigationCue(question: string): boolean {
   return noNavCues.some((cue) => qNorm.includes(cue));
 }
 
+function quoteMatchScore(quoteText: string, docContent: string): number {
+  if (!quoteText || !docContent) return 0;
+  const cleaned = quoteText.trim().replace(/^(?:PROBLEM|SOLUTION|RESULT)\s+/i, "");
+  const normQuote = cleaned
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}.%]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const normDoc = docContent
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}.%]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!normQuote || !normDoc) return 0;
+  if (normQuote.length >= 6 && normDoc.includes(normQuote)) return 8;
+  const qWords = normQuote.split(" ").filter((w) => w.length >= 2);
+  if (qWords.length === 0) return 0;
+  const matched = qWords.filter((w) => normDoc.includes(w)).length;
+  const ratio = matched / qWords.length;
+  return ratio >= 0.4 ? 5 * ratio : 0;
+}
+
 function resolveNavigation(
   intent: IntentType,
   targetProject: TargetProjectType,
   uiTarget: UITargetType,
   docs: RagDocument[],
-  question: string
+  question: string,
+  quote: ChatQuotePayload | null = null
 ) {
   if (
     intent === "chitchat" ||
@@ -1090,6 +1195,19 @@ function resolveNavigation(
     docs.length === 0 ||
     uiTarget === "none" ||
     hasNoNavigationCue(question)
+  ) {
+    return null;
+  }
+
+  const quoteText = (quote?.text || "").trim();
+  const quoteSource = (quote?.source || "").trim();
+  const navText = `${quoteText} ${question}`.trim();
+
+  if (
+    uiTarget === "projects_list" &&
+    quoteText &&
+    !quoteSource &&
+    docs[0]?.docCategory === "profile"
   ) {
     return null;
   }
@@ -1165,12 +1283,15 @@ function resolveNavigation(
   const targetBackendPid = `project-${uiProjectId}`;
   const candidates = docs.filter((d) => d.projectId === targetBackendPid);
   const pool = candidates.length > 0 ? candidates : docs;
-  const q = question.toLowerCase();
+  const q = navText.toLowerCase();
 
   let bestDoc = pool[0];
   let bestScore = -1;
   pool.forEach((doc, idx) => {
     let s = (pool.length - idx) * 0.5;
+    if (quoteText) {
+      s += quoteMatchScore(quoteText, doc.content);
+    }
     if (
       [
         "문제",
@@ -1190,10 +1311,27 @@ function resolveNavigation(
         "검색 방식",
         "bm25",
         "rrf",
+        "difficult",
+        "hard",
+        "hardest",
+        "challenge",
+        "problem",
+        "bug",
+        "error",
+        "fix",
+        "solve",
+        "troubleshoot",
+        "slow",
+        "speed",
+        "latency",
+        "cost",
+        "accuracy",
+        "retry",
+        "loop",
       ].some((k) => q.includes(k))
     ) {
       if (doc.section === "troubleshooting" || doc.section === "troubleshooting_summary") s += 3;
-    } else if (["배운", "느낀", "회고"].some((k) => q.includes(k))) {
+    } else if (["배운", "느낀", "회고", "learned", "lesson"].some((k) => q.includes(k))) {
       if (doc.section === "lessons") s += 3;
     } else if (
       [
@@ -1218,6 +1356,11 @@ function resolveNavigation(
         "ner",
         "koelectra",
         "hitl",
+        "build",
+        "built",
+        "architecture",
+        "memory",
+        "database",
       ].some((k) => q.includes(k))
     ) {
       if (doc.section === "development") s += 2.5;
@@ -1259,6 +1402,8 @@ function resolveNavigation(
     }
     if (bestCardId && bestHits > 0) {
       highlightText = DOC_ID_TO_CARD_TITLE[bestCardId] || null;
+    } else if (quoteText && MD_DOC_ID_TO_CARD_TITLE[bestDoc.id]) {
+      highlightText = MD_DOC_ID_TO_CARD_TITLE[bestDoc.id];
     }
   }
 
@@ -1361,29 +1506,56 @@ export default async function handler(req: any, res: any) {
           body: JSON.stringify({ question: message, history, lang: uiLang, quote }),
           signal: controller.signal,
         });
+      } catch (err: any) {
+        if (err?.name === "AbortError") {
+          console.warn("RAG API 8s timeout; falling back to Vercel serverless RAG.");
+          return { handled: false, fallback: true, reason: "timeout_8s" };
+        }
+        throw err;
       } finally {
         clearTimeout(connectTimeout);
       }
 
       if (ragResponse.ok) {
         if (wantsStream) {
-          res.status(200);
-          res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
-          res.setHeader("Cache-Control", "no-cache, no-transform");
-          res.setHeader("Connection", "keep-alive");
-          res.setHeader("X-Accel-Buffering", "no");
-          if (typeof res.flushHeaders === "function") res.flushHeaders();
-
           const reader = ragResponse.body?.getReader();
-          if (!reader) return { handled: true, mode: "stream-empty", answer: "" };
+          if (!reader) {
+            return { handled: false, fallback: true, reason: "render_stream_empty" };
+          }
+
           const decoder = new TextDecoder("utf-8");
           let sseBuffer = "";
           let streamedTokens = "";
           let finalAnswer = "";
+          let proxyNavigation: Record<string, unknown> | null = null;
+          let headersFlushed = false;
+          let streamError: string | null = null;
+          const pendingChunks: Buffer[] = [];
+
+          const flushSseHeaders = () => {
+            if (headersFlushed) return;
+            headersFlushed = true;
+            res.status(200);
+            res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+            res.setHeader("Cache-Control", "no-cache, no-transform");
+            res.setHeader("Connection", "keep-alive");
+            res.setHeader("X-Accel-Buffering", "no");
+            if (typeof res.flushHeaders === "function") res.flushHeaders();
+            for (const pending of pendingChunks) {
+              res.write(pending);
+            }
+            pendingChunks.length = 0;
+          };
+
           while (true) {
             const { done, value } = await reader.read();
             if (done) break;
-            res.write(Buffer.from(value));
+            const buf = Buffer.from(value);
+            if (headersFlushed) {
+              res.write(buf);
+            } else {
+              pendingChunks.push(buf);
+            }
             sseBuffer += decoder.decode(value, { stream: true });
             const blocks = sseBuffer.split("\n\n");
             sseBuffer = blocks.pop() || "";
@@ -1396,25 +1568,61 @@ export default async function handler(req: any, res: any) {
               if (!dataLine) continue;
               try {
                 const evt = JSON.parse(dataLine);
-                if (evt.type === "token" && typeof evt.text === "string") {
+                if (evt.type === "navigate" && evt.navigation) {
+                  proxyNavigation = evt.navigation;
+                  flushSseHeaders();
+                } else if (evt.type === "token" && typeof evt.text === "string") {
                   streamedTokens += evt.text;
-                } else if (evt.type === "done" && typeof evt.answer === "string") {
-                  finalAnswer = evt.answer;
+                  if (evt.text.length > 0) flushSseHeaders();
+                } else if (evt.type === "done") {
+                  if (evt.navigation) proxyNavigation = evt.navigation;
+                  if (typeof evt.answer === "string") finalAnswer = evt.answer;
+                  if (finalAnswer.trim().length > 0 || streamedTokens.trim().length > 0) {
+                    flushSseHeaders();
+                  }
+                } else if (evt.type === "error" && !headersFlushed) {
+                  streamError = typeof evt.error === "string" ? evt.error : "render_stream_error";
                 }
               } catch {
                 // ignore partial/non-JSON SSE frames
               }
             }
+            if (streamError && !headersFlushed) {
+              await reader.cancel().catch(() => undefined);
+              return {
+                handled: false,
+                fallback: true,
+                reason: "render_stream_error",
+                error: streamError,
+              };
+            }
           }
+
+          if (!headersFlushed) {
+            return {
+              handled: false,
+              fallback: true,
+              reason: streamError ? "render_stream_error" : "render_stream_empty",
+              error: streamError || undefined,
+            };
+          }
+
           return {
             handled: true,
             mode: "stream",
             answer: finalAnswer || streamedTokens,
+            navigation: proxyNavigation,
           };
         }
 
         const data = await ragResponse.json().catch(() => null);
-        return { handled: true, mode: "json", data, answer: data?.answer || "" };
+        return {
+          handled: true,
+          mode: "json",
+          data,
+          answer: data?.answer || "",
+          navigation: data?.navigation || null,
+        };
       }
 
       if (ragResponse.status < 500) {
@@ -1533,7 +1741,7 @@ export default async function handler(req: any, res: any) {
             }
           )(message)
         : await retrieve(client, message, intent, targetProject, uiTarget, quote);
-      navigation = resolveNavigation(intent, targetProject, uiTarget, docs, message);
+      navigation = resolveNavigation(intent, targetProject, uiTarget, docs, message, quote);
       sources = docs.map((d) => ({
         title: d.title,
         content_preview: d.content.slice(0, 100) + (d.content.length > 100 ? "..." : ""),
